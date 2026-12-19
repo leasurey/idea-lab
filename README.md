@@ -6,7 +6,7 @@
 
 - 前端：React 19 + TypeScript + Vite 7 + React Router 7（HashRouter）
 - 分享服务：Express 5 + Node 24 内置 `node:sqlite`
-- 测试：Vitest 48 项、Node 服务集成测试 7 项、Playwright 端到端测试 13 项
+- 测试：Vitest 48 项、Node 服务集成测试 7 项、Playwright 端到端测试 15 项（桌面、手机横竖屏、平板与双上下文分享流程）
 - 数据边界：研究存档只保存在当前浏览器；公开分享只在你主动发布时发生，并明确区分“静态链接分享”和“在线分享服务”
 
 **在线体验（GitHub Pages，纯静态前端）**：<https://leasurey.github.io/idea-lab/>
@@ -137,6 +137,7 @@ npm run typecheck      # TypeScript 检查
 npm test               # Vitest 单元/引擎测试（6 个文件，48 项）
 npm run test:server    # Node 服务集成测试（7 项，内存 SQLite）
 npm run build          # 类型检查 + 生产构建
+npm run test:e2e       # 构建 + Playwright 端到端（15 项，自动启动 8790 端口的内存数据库服务）
 npm run test:all       # 单元 + 服务 + 构建 + 端到端
 npm run db:backup      # 在线 SQLite 快照备份
 ```

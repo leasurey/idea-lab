@@ -60,3 +60,75 @@ test('mobile: onboarding, bottom navigation, touch D-pad reality movement, and n
   await expect(state).toHaveAttribute('data-reality', 'alpha');
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(2);
 });
+
+test.describe('landscape phone', () => {
+  test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+
+  test('landscape: bottom navigation, labs and reality controls stay usable without horizontal overflow', async ({ page }) => {
+    test.setTimeout(90_000);
+    await onboard(page, '横屏测试员');
+
+    const mobileNav = page.getByRole('navigation', { name: '移动端导航' });
+    await expect(mobileNav).toBeVisible();
+    await expect(page.locator('.sidebar')).toBeHidden();
+
+    const routes: [string, string][] = [
+      ['/', 'lobby-story-cta'],
+      ['/lab/math', 'math-expression'],
+      ['/lab/reality', 'reality-canvas'],
+      ['/lab/workshop', 'template-predator'],
+      ['/profile', 'profile-name'],
+    ];
+    for (const [path, testId] of routes) {
+      await go(page, path);
+      await expect(page.getByTestId(testId).first()).toBeVisible();
+      await page.waitForTimeout(150);
+      expect(await horizontalOverflow(page), `horizontal overflow on ${path} (landscape)`).toBeLessThanOrEqual(2);
+    }
+
+    await go(page, '/lab/reality');
+    const state = page.getByTestId('reality-state');
+    await expect(state).toHaveAttribute('data-room', '前厅');
+    await expect(page.getByTestId('dpad-up')).toBeVisible();
+    await expect(page.getByTestId('reality-interact')).toBeVisible();
+    await page.getByTestId('reality-switch-gamma').click();
+    await expect(state).toHaveAttribute('data-reality', 'gamma');
+  });
+});
+
+test.describe('tablet portrait', () => {
+  test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
+
+  test('tablet: touch navigation, laboratory content and workshop remain usable without horizontal overflow', async ({ page }) => {
+    test.setTimeout(90_000);
+    await onboard(page, '平板测试员');
+
+    const mobileNav = page.getByRole('navigation', { name: '移动端导航' });
+    await expect(mobileNav).toBeVisible();
+    await expect(page.locator('.sidebar')).toBeHidden();
+
+    const routes: [string, string][] = [
+      ['/', 'lobby-story-cta'],
+      ['/lab/math', 'math-expression'],
+      ['/lab/data', 'archive-answer'],
+      ['/lab/network', 'net-send'],
+      ['/lab/reality', 'reality-canvas'],
+      ['/lab/workshop', 'template-predator'],
+      ['/gallery', 'gallery-search'],
+      ['/profile', 'profile-name'],
+    ];
+    for (const [path, testId] of routes) {
+      await go(page, path);
+      await expect(page.getByTestId(testId).first()).toBeVisible();
+      await page.waitForTimeout(150);
+      expect(await horizontalOverflow(page), `horizontal overflow on ${path} (tablet)`).toBeLessThanOrEqual(2);
+    }
+
+    // The workshop template opens correctly with touch-sized controls at tablet width.
+    await go(page, '/lab/workshop');
+    await page.getByTestId('template-predator').tap();
+    await expect(page.getByTestId('editor-title')).toBeVisible();
+    await expect(page.getByTestId('editor-publish')).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(2);
+  });
+});

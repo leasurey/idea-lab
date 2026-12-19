@@ -141,9 +141,9 @@ test('reality lab: explore three realities, collect the three clues by walking, 
   expect(Number(await stateEl.getAttribute('data-y'))).toBeCloseTo(8.5, 1);
 
   // α: lobby -> archive through the (4,5) door -> observation through the (9,3) door -> telescope.
-  await walkTo(page, { x: 4.5, y: 3.6 });
+  await walkTo(page, { x: 4.5, y: 3.5 });
   await expect(stateEl).toHaveAttribute('data-room', '档案廊');
-  await walkTo(page, { x: 15.1, y: 3.6 });
+  await walkTo(page, { x: 15.1, y: 3.5 });
   await expect(stateEl).toHaveAttribute('data-room', '观测室');
   await walkTo(page, { x: 15.3, y: 2.35 });
   await expect(stateEl).toHaveAttribute('data-nearby', 'telescope');
@@ -154,8 +154,8 @@ test('reality lab: explore three realities, collect the three clues by walking, 
   await waitForFlag(page, 'reality.clue.1');
 
   // Back to the lobby before switching, because β closes the archive door.
-  await walkTo(page, { x: 15.1, y: 3.6 });
-  await walkTo(page, { x: 4.5, y: 3.6 });
+  await walkTo(page, { x: 15.1, y: 3.5 });
+  await walkTo(page, { x: 4.5, y: 3.5 });
   await walkTo(page, { x: 4.5, y: 8.4 });
   await page.getByTestId('reality-switch-beta').click();
   await expect(stateEl).toHaveAttribute('data-reality', 'beta');
@@ -173,7 +173,7 @@ test('reality lab: explore three realities, collect the three clues by walking, 
   await page.getByTestId('reality-switch-gamma').click();
   await expect(stateEl).toHaveAttribute('data-reality', 'gamma');
   await walkTo(page, { x: 4.5, y: 8.3 });
-  await walkTo(page, { x: 4.5, y: 3.6 });
+  await walkTo(page, { x: 4.5, y: 3.5 });
   await walkTo(page, { x: 6.0, y: 2.5 });
   await expect(stateEl).toHaveAttribute('data-nearby', 'residual');
   await page.getByTestId('reality-interact').click();
@@ -184,8 +184,8 @@ test('reality lab: explore three realities, collect the three clues by walking, 
   await expect(stateEl).toHaveAttribute('data-clues', '111');
 
   // γ: back down through the archway door, then right through the open hall->core door at (9,8).
-  await walkTo(page, { x: 6.0, y: 3.6 });
-  await walkTo(page, { x: 4.5, y: 3.6 });
+  await walkTo(page, { x: 6.0, y: 3.5 });
+  await walkTo(page, { x: 4.5, y: 3.5 });
   await walkTo(page, { x: 4.5, y: 8.4 });
   await walkTo(page, { x: 14.2, y: 8.5 });
   await expect(stateEl).toHaveAttribute('data-room', '核心终端室');

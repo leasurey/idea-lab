@@ -75,7 +75,7 @@ export async function holdDpad(page: Page, dir: 'up' | 'down' | 'left' | 'right'
 }
 
 /** Walk the reality-lab avatar to a world coordinate (tile units) using the keyboard and live telemetry. */
-export async function walkTo(page: Page, target: { x: number; y: number }, tolerance = 0.14): Promise<void> {
+export async function walkTo(page: Page, target: { x: number; y: number }, tolerance = 0.12): Promise<void> {
   for (let i = 0; i < 220; i++) {
     const pos = await playerPosition(page);
     if (!Number.isFinite(pos.x) || !Number.isFinite(pos.y)) {
@@ -94,6 +94,16 @@ export async function walkTo(page: Page, target: { x: number; y: number }, toler
     await page.waitForTimeout(ms);
     await page.keyboard.up(key);
     await page.waitForTimeout(105);
+    // If a door frame or wall corner blocks the dominant axis (e.g. drifting to the very edge
+    // of a one-tile corridor), step along the perpendicular axis to free the avatar.
+    const after = await playerPosition(page);
+    if (Number.isFinite(after.x) && Number.isFinite(after.y) && Math.hypot(after.x - pos.x, after.y - pos.y) < 0.02) {
+      const perpKey = horizontal ? (dy > 0 ? 'ArrowDown' : 'ArrowUp') : dx > 0 ? 'ArrowRight' : 'ArrowLeft';
+      await page.keyboard.down(perpKey);
+      await page.waitForTimeout(95);
+      await page.keyboard.up(perpKey);
+      await page.waitForTimeout(105);
+    }
   }
   const last = await playerPosition(page);
   throw new Error(`walkTo(${target.x}, ${target.y}) did not converge; last position (${last.x}, ${last.y})`);

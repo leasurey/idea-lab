@@ -80,8 +80,8 @@ export async function doRealitySolution(page: Page): Promise<void> {
   await waitForFlag(page, 'reality.enter');
   await expect.poll(async () => Number(await stateEl.getAttribute('data-x'))).toBeGreaterThan(4);
 
-  await walkTo(page, { x: 4.5, y: 3.6 });
-  await walkTo(page, { x: 15.1, y: 3.6 });
+  await walkTo(page, { x: 4.5, y: 3.5 });
+  await walkTo(page, { x: 15.1, y: 3.5 });
   await walkTo(page, { x: 15.3, y: 2.35 });
   await expect(stateEl).toHaveAttribute('data-nearby', 'telescope');
   await page.getByTestId('reality-interact').click();
@@ -89,8 +89,8 @@ export async function doRealitySolution(page: Page): Promise<void> {
   await page.getByTestId('reality-dialog-close').click();
   await waitForFlag(page, 'reality.clue.1');
 
-  await walkTo(page, { x: 15.1, y: 3.6 });
-  await walkTo(page, { x: 4.5, y: 3.6 });
+  await walkTo(page, { x: 15.1, y: 3.5 });
+  await walkTo(page, { x: 4.5, y: 3.5 });
   await walkTo(page, { x: 4.5, y: 8.4 });
   await page.getByTestId('reality-switch-beta').click();
   await expect(stateEl).toHaveAttribute('data-reality', 'beta');
@@ -104,7 +104,7 @@ export async function doRealitySolution(page: Page): Promise<void> {
   await page.getByTestId('reality-switch-gamma').click();
   await expect(stateEl).toHaveAttribute('data-reality', 'gamma');
   await walkTo(page, { x: 4.5, y: 8.3 });
-  await walkTo(page, { x: 4.5, y: 3.6 });
+  await walkTo(page, { x: 4.5, y: 3.5 });
   await walkTo(page, { x: 6.0, y: 2.5 });
   await expect(stateEl).toHaveAttribute('data-nearby', 'residual');
   await page.getByTestId('reality-interact').click();
@@ -112,8 +112,8 @@ export async function doRealitySolution(page: Page): Promise<void> {
   await page.getByTestId('reality-dialog-close').click();
   await waitForFlag(page, 'reality.clue.3');
 
-  await walkTo(page, { x: 6.0, y: 3.6 });
-  await walkTo(page, { x: 4.5, y: 3.6 });
+  await walkTo(page, { x: 6.0, y: 3.5 });
+  await walkTo(page, { x: 4.5, y: 3.5 });
   await walkTo(page, { x: 4.5, y: 8.4 });
   await walkTo(page, { x: 14.2, y: 8.5 });
   await expect(stateEl).toHaveAttribute('data-room', '核心终端室');
