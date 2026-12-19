@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
   Binary,
@@ -28,6 +28,9 @@ import { levelInfo } from './core/story';
 import type { LabId, ThemeSetting } from './core/types';
 import { Modal } from './components/Modal';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import SceneFX from './components/SceneFX';
+import GuideBuddy from './components/GuideBuddy';
+import { playSceneFx, sceneFxForPath } from './core/scenefx';
 
 const Lobby = lazy(() => import('./pages/Lobby'));
 const Story = lazy(() => import('./pages/Story'));
@@ -167,6 +170,7 @@ function Topbar() {
       </div>
       <div className="topbar-title">{title}</div>
       <div className="topbar-actions">
+        <GuideBuddy />
         <span className={`save-pill save-${saveStatus}`} title="进度自动保存在此浏览器中">
           {saveStatus === 'saved' && <Check size={14} />}
           {saveStatus === 'saving' && <LoaderCircle size={14} className="spin" />}
@@ -286,15 +290,20 @@ function Onboarding() {
           </div>
           <h2 className="onboarding-title">欢迎来到脑洞研究所</h2>
           <p className="onboarding-lead">
-            如果一个看似荒诞的问题值得认真研究，那么它就值得拥有一间实验室。请登记你的研究员代号，IDEA 将为你开放全部六间实验室。
+            这里是一间可以随便玩的研究所：六间实验室、一个能走进去的平行世界，还有一台能自己拼实验的工坊。不用懂技术，也不用按顺序来。
           </p>
+          <div className="onboarding-perks" aria-label="在这里你可以">
+            <span><Check size={13} /> 六间实验室全开</span>
+            <span><Check size={13} /> 不会点有助手</span>
+            <span><Check size={13} /> 做错随时重来</span>
+          </div>
           <label className="field">
-            <span>研究员代号</span>
+            <span>给自己起个名字</span>
             <input
               className="input input-lg"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="例如：林小满（留空将自动分配）"
+              placeholder="随便写一个，留空也行"
               maxLength={16}
               autoFocus
               data-testid="onboarding-name"
@@ -302,6 +311,7 @@ function Onboarding() {
                 if (e.key === 'Enter') submit();
               }}
             />
+            <small className="field-help">不用写真名，之后在「研究员档案」里随时能改。</small>
           </label>
           <div className="field">
             <span>界面主题</span>
@@ -320,9 +330,9 @@ function Onboarding() {
             </div>
           </div>
           <button type="button" className="btn btn-primary btn-lg btn-block" onClick={submit} data-testid="onboarding-submit">
-            签署接入协议
+            进入研究所
           </button>
-          <p className="onboarding-note">研究进度会自动保存在当前浏览器；你也可以随时在「研究员档案」导出或导入存档。</p>
+          <p className="onboarding-note">点一下就能开始，不需要邮箱或手机号。进度会自动保存在当前浏览器。</p>
         </div>
       ) : (
         <div className="onboarding onboarding-done">
@@ -330,21 +340,21 @@ function Onboarding() {
             <span className="orb-core" />
           </div>
           <div className="eyebrow">IDEA · 第一幕</div>
-          <h2 className="onboarding-title">接入完成，{state.profile.name || '研究员'}</h2>
+          <h2 className="onboarding-title">欢迎，{state.profile.name || '研究员'}</h2>
           <p className="onboarding-lead">
-            六间实验室已经全部开放。没有等级门槛，也不需要按顺序完成。第一幕「初次接入」正在主线档案中等待你；也可以直接走进任意一间实验室。
+            你已经进来了。六间实验室全部开着，没有等级门槛，也不会扣分。不知道点哪里，就找页面右上角的「不会点？」按钮（手机上叫「帮我」），它会一步一步告诉你。
           </p>
           <div className="onboarding-paths">
             <button
               type="button"
               className="path-card"
               onClick={() => {
-                leaveTo('/lab/math');
+                leaveTo('/lab/math?tab=function');
               }}
               data-testid="onboarding-math"
             >
-              <strong>从数学实验室开始</strong>
-              <span>像林栖建议的那样，先亲眼观察一条曲线。</span>
+              <strong>先玩 1 分钟</strong>
+              <span>去数学实验室，点一下按钮就画出一条曲线。</span>
             </button>
             <button
               type="button"
@@ -354,13 +364,14 @@ function Onboarding() {
               }}
               data-testid="onboarding-story"
             >
-              <strong>先读主线档案</strong>
-              <span>听 IDEA 与林栖说明研究所的现状。</span>
+              <strong>先听故事</strong>
+              <span>打开主线档案，认识 IDEA、林栖和那张奇怪的打印纸。</span>
             </button>
           </div>
-          <button type="button" className="btn btn-ghost btn-block" onClick={() => leaveTo('/')} data-testid="onboarding-lobby">
-            先进入研究所大厅
+          <button type="button" className="btn btn-primary btn-block" onClick={() => leaveTo('/')} data-testid="onboarding-lobby">
+            先随便看看（进大厅）
           </button>
+          <p className="onboarding-note">页面右上角的「不会点？」（手机上叫「帮我」）随时可以问；所有选择以后都能改，也可以回看。</p>
         </div>
       )}
     </Modal>
@@ -370,6 +381,19 @@ function Onboarding() {
 function AppShell() {
   const { state, updateProfile } = useGame();
   const location = useLocation();
+  const firstPathRef = useRef(true);
+
+  // Titanfall-style dive card between rooms / labs. Non-blocking and skipped for reduced motion.
+  useEffect(() => {
+    if (firstPathRef.current) {
+      firstPathRef.current = false;
+      return;
+    }
+    const fx = sceneFxForPath(location.pathname);
+    if (!fx) return;
+    playSceneFx(fx);
+    if (document.documentElement.dataset.reduceMotion !== 'true') sfx('warp');
+  }, [location.pathname]);
 
   // Resolve and apply theme; follow OS changes in "system" mode.
   useEffect(() => {
@@ -462,6 +486,7 @@ function AppShell() {
         </main>
         {!isAdmin && <MobileNav />}
       </div>
+      <SceneFX />
       <ToastHost />
       <Onboarding />
     </div>

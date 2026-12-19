@@ -3,7 +3,7 @@
  * No audio files are downloaded; everything is generated locally and kept quiet.
  */
 
-type SfxKind = 'tap' | 'select' | 'success' | 'error' | 'phase' | 'clue' | 'start' | 'toggle';
+type SfxKind = 'tap' | 'select' | 'success' | 'error' | 'phase' | 'clue' | 'start' | 'toggle' | 'warp';
 
 class AudioBus {
   private ctx: AudioContext | null = null;
@@ -97,6 +97,10 @@ class AudioBus {
       case 'start':
         this.tone(392, 0.12, 'sine', 0.045);
         this.tone(523.25, 0.16, 'sine', 0.045, 0.08);
+        break;
+      case 'warp':
+        this.tone(150, 0.3, 'sine', 0.03, 0, 620);
+        this.tone(900, 0.16, 'triangle', 0.016, 0.05, 1300);
         break;
     }
   }

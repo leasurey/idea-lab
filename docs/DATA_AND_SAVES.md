@@ -13,6 +13,7 @@
 | 已发布实验、远程收藏、举报 | 服务端 SQLite | 是（仅主动发布 / 收藏 / 举报时） |
 | 请求中的创作者 / 访问者标识 | 请求头 `x-creator-id` / `x-client-id` | 发送到分享服务（值为本机随机 `profile.id`） |
 | 编辑令牌 | 发布响应返回一次；本机草稿保存一份，服务端只存哈希 | 发布时经 HTTP 传输 |
+| 过场动画、引导面板开关、光路谜题当前朝向、当前页签 | 内存 / URL 查询参数（`?tab=`） | 否，不写入存档 |
 
 ### 1.1 localStorage / sessionStorage 键
 
@@ -25,6 +26,8 @@
 | `idea-lab-admin-token` | sessionStorage | 审核台令牌，关闭标签页即清除 |
 
 浏览器站点数据被清除时这些键都会消失，本地存档不可从服务器恢复。需要迁移请使用档案页的导出 / 导入。
+
+新手引导、场景过场与光路谜题都没有新增本地存储键：引导步骤是对现有 `GameState` 的纯函数推导；过场只是一次性 UI 事件；光路谜题每次打开都从初始朝向开始，只有解开后点“读取相位一”才把 `reality.clue.1` 写入 `GameState.progress.flags`。数学 / 数据 / 网络实验室的当前页签由 URL 的 `?tab=` 决定（例如 `#/lab/math?tab=function`），不写入存档；直接打开 `#/lab/math` 仍回到默认“函数”页。
 
 ### 1.2 保存策略
 
@@ -122,7 +125,7 @@ interface GameState {
 | 网络 | `network.fault`、`network.mission.1..3` | 故障场景验证通过 |
 | 网络 | `network.trace` / `network.proxy` | 数据包 ≥ 3 跳 / 代理模式传输成功 |
 | 认知 | `cognition.analysis`、`cognition.case.1..4` | 提交自洽论证 / 该样本通过 |
-| 现实 | `reality.enter`、`reality.clue.1..3`、`reality.solved` | 首次进入 / 取得相位一至三 / 核心终端解锁 |
+| 现实 | `reality.enter`、`reality.clue.1..3`、`reality.solved` | 首次进入 / 解开 α 光路谜题并读取相位一、取得相位二与三 / 核心终端解锁 |
 | 结局 | `ending.coquestion` / `ending.blank` / `ending.archive` | 选择对应结局 |
 | 成就 | `achievement.*`（由成就 ID 生成） | 成就解锁时写入，供界面展示与防重复提示 |
 

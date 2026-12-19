@@ -597,12 +597,35 @@ export function drawWorld(canvas: HTMLCanvasElement, p: DrawParams): void {
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, cssW, cssH);
 
-  // phase switch flash
+  // phase switch flash: a brief "Effect and Cause" style ripple of colour, scan bands and an expanding ring
   if (p.flash > 0) {
-    ctx.fillStyle = `rgba(${palette.accentRgb}, ${Math.min(1, p.flash) * 0.46})`;
+    const f = Math.min(1, p.flash);
+    ctx.fillStyle = `rgba(${palette.accentRgb}, ${f * 0.46})`;
     ctx.fillRect(0, 0, cssW, cssH);
-    ctx.fillStyle = `rgba(255,255,255, ${Math.min(1, p.flash) * 0.35})`;
+    ctx.fillStyle = `rgba(255,255,255, ${f * 0.32})`;
     ctx.fillRect(0, 0, cssW, cssH);
+    const sx = (player.x * TILE - camera.x) * view.scale;
+    const sy = (player.y * TILE - camera.y) * view.scale;
+    ctx.save();
+    const ringR = (1 - f) * Math.max(cssW, cssH) * 0.62 + 16;
+    ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.7, f * 0.72)})`;
+    ctx.lineWidth = 2 + f * 2.5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(${palette.accentRgb},${Math.min(0.65, f * 0.7)})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, ringR + 14 + (1 - f) * 26, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < 7; i++) {
+      const bandH = 5 + i * 3;
+      const bandY = ((i + 0.5) / 7) * cssH + Math.sin(time * 9 + i * 1.7) * f * 16;
+      const shift = Math.sin(time * 43 + i * 2.1) * f * 36;
+      ctx.fillStyle = i % 2 === 0 ? `rgba(${palette.accentRgb},${f * 0.24})` : `rgba(255,255,255,${f * 0.12})`;
+      ctx.fillRect(shift, bandY, cssW, bandH);
+    }
+    ctx.restore();
   }
 }
 

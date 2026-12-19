@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   ArrowDown,
   ArrowUp,
@@ -562,6 +563,42 @@ function StructureRestore() {
             ))}
           </div>
         </div>
+        <div className="byte-tape-wrap">
+          <div className="byte-tape-head">
+            <span className="eyebrow">字段拼图 · 16 格彩色长条</span>
+            <span>{Math.min(16, evaluation.coverage)} / 16 格已覆盖</span>
+          </div>
+          <div className="byte-tape-scroll">
+            <div className="byte-tape" data-testid="struct-tape">
+              {structureRecordBytes.map((b, i) => {
+                const segIndex = evaluation.segments.findIndex((seg) => i >= seg.offset && i < seg.offset + seg.length);
+                const seg = segIndex >= 0 ? evaluation.segments[segIndex] : null;
+                return (
+                  <div
+                    key={i}
+                    className={`tape-cell ${seg ? `filled tape-c${segIndex % 7}` : ''}`}
+                    title={seg ? `第 ${i} 格 · ${structTokenInfo[seg.token].label}` : `第 ${i} 格 · 还没有被字段覆盖`}
+                  >
+                    <small>{i}</small>
+                    <b>{b.toString(16).padStart(2, '0').toUpperCase()}</b>
+                  </div>
+                );
+              })}
+            </div>
+            {evaluation.segments.length > 0 && (
+              <div className="tape-legend" aria-hidden="true">
+                {evaluation.segments.map((seg, i) => (
+                  <span key={i} className={`tape-piece tape-c${i % 7}`} style={{ flexGrow: Math.max(1, seg.length) }}>
+                    {seg.token === 'checksum16' ? '校验和' : structTokenInfo[seg.token].label}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+          {tokens.length === 0 && (
+            <p className="tape-hint">每加一块字段，对应的格子就会染上颜色。目标：把 16 格全部铺满，并且颜色分块和字段顺序对得上。</p>
+          )}
+        </div>
         <div className="constraint-list">
           <div className="constraint"><span>总长度</span><b>16 字节，字段恰好覆盖全部字节</b></div>
           <div className="constraint"><span>记录标签</span><b>前 4 字节为 ASCII 文本，且内容应为 LAB1</b></div>
@@ -841,7 +878,15 @@ const TABS = [
 ];
 
 export default function DataLab() {
-  const [tab, setTab] = useState('archive');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('tab');
+  const tab = TABS.some((t) => t.id === requested) ? (requested as string) : 'archive';
+  const setTab = (id: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (id === 'archive') next.delete('tab');
+    else next.set('tab', id);
+    setSearchParams(next, { replace: true });
+  };
   return (
     <LabFrame lab="data" subnav={<Tabs tabs={TABS} active={tab} onChange={setTab} ariaLabel="数据考古室实验" className="lab-tabs" />}>
       {tab === 'archive' && <ArchiveDiff />}

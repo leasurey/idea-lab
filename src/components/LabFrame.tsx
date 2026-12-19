@@ -7,6 +7,7 @@ import {
   Lightbulb,
   Plus,
   ScrollText,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { LAB_BY_ID } from '../core/labs';
@@ -340,6 +341,10 @@ export function LabFrame({
           <h1>{meta.name}</h1>
           <p className="lab-tagline">{meta.tagline}</p>
           <p className="lab-desc">{meta.description}</p>
+          <p className="lab-plain">
+            <Sparkles size={14} />
+            <span><b>说人话：</b>{meta.plain}</span>
+          </p>
         </div>
         <div className="lab-hero-actions">
           {actions}

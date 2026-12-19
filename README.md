@@ -6,7 +6,8 @@
 
 - 前端：React 19 + TypeScript + Vite 7 + React Router 7（HashRouter）
 - 分享服务：Express 5 + Node 24 内置 `node:sqlite`
-- 测试：Vitest 48 项、Node 服务集成测试 7 项、Playwright 端到端测试 15 项（桌面、手机横竖屏、平板与双上下文分享流程）
+- 测试：Vitest 58 项、Node 服务集成测试 7 项、Playwright 端到端测试 16 项（桌面、手机横竖屏、平板、新手引导与双上下文分享流程）
+- 为第一次玩的人准备：大厅「不知道从哪开始？」卡片、全站右上角「不会点？」助手（手机叫「帮我」）、一键直达正确页签、每间实验室的「说人话」说明，以及不会打断操作的过场动画
 - 数据边界：研究存档只保存在当前浏览器；公开分享只在你主动发布时发生，并明确区分“静态链接分享”和“在线分享服务”
 
 **在线体验（GitHub Pages，纯静态前端）**：<https://leasurey.github.io/idea-lab/>
@@ -25,7 +26,7 @@ npm run dev
 
 - 前端开发地址：<http://127.0.0.1:5173/>
 - 分享 API：<http://127.0.0.1:8787/>（Vite 将 `/api` 代理到它）
-- 首次打开会进入两步接入流程；六间实验室从接入起全部开放，没有等级或剧情门槛。
+- 首次打开会进入两步接入流程（起名字 → 选起点）；六间实验室从接入起全部开放，没有等级或剧情门槛。选错或留空都能随时改。
 
 ### 生产模式（单进程：API + 构建后的前端）
 
@@ -58,9 +59,10 @@ npm start
 | **数据考古室** | 二进制 / 十六进制 / 位翻转、虚构档案 A-17/B-03/C-09 的差分与错位对齐、16 字节结构还原与校验和、数组索引逐步推演 |
 | **网络实验室** | 可拖拽编辑的虚拟拓扑、检查器、数据包逐跳动画、DNS、静态路由、代理转发、端口检查、三个可修复的故障任务；全部为本地确定性模拟 |
 | **认知实验室** | 四个歧义 / 推论文本样本；为一种解释选择证据、推理强度与问题类型，验证论证是否自洽；允许多种合理解释 |
-| **平行现实区** | 可探索的 2.5D 第七观测站（四个房间）；α/β/γ 三个现实中门、物件与 NPC 行为不同；跨现实收集 7、4、9 解锁核心终端“问题零” |
+| **平行现实区** | 可探索的 2.5D 第七观测站（四个房间）；α/β/γ 三个现实中门、物件与 NPC 行为不同；α 观测室有“转动三面镜子把星光引进镜片”的视觉光路谜题，跨现实收集 7、4、9 解锁核心终端“问题零”；切换现实带相位闪光、扩散环与扫描带过场 |
 | **自由创造工坊** | 组合变量、数学、逻辑、事件、数据序列与输出模块；声明式 JSON + 受限规则引擎；实时预览、草稿、导入导出、发布、更新、撤回 |
-| **主线档案《未完成的答案》** | 五幕：初次接入 → 异常记录 → 交叉验证 → 未完成的答案 → 新的问题；每幕任务由真实实验驱动；三种结局“共同提问 / 留白 / 归档”均可体验和回看 |
+| **主线档案《未完成的答案》** | 五幕完整剧情：初次接入 → 异常记录 → 交叉验证 → 未完成的答案 → 新的问题；每幕有 12–22 句对话、真实实验驱动的任务与结幕记录；三种结局各有 10 句以上的完整后日谈，均可体验和回看；支持自动播放对话 |
+| **新手引导与过场** | 顶栏「不会点？」助手按当前进度只给一个下一步，并用大白话说明点哪里；大厅卡片一键直达；数学 / 数据 / 网络实验室支持 `?tab=` 页签直达；进入实验室、切换幕与结局归档时播放泰坦陨落式短促“跃迁”过场（不拦截点击，减少动画时自动跳过） |
 | **研究员档案** | 等级与 15 项成就（只记录成长，不锁定任何实验室）、18 份证据档案、实验日志、假设板、结局收藏、本地存档导出/导入/重置、主题与音效设置 |
 | **实验广场与审核台** | 官方策展、社区公开、本机发布、本地收藏；运行、收藏、复制链接、举报；同一作品被 3 个不同访问者举报后自动隐藏；管理员可隐藏、恢复、永久移除 |
 
@@ -85,21 +87,23 @@ idea-lab/
 ├─ package.json / package-lock.json / .env.example / .gitignore
 ├─ src/
 │  ├─ main.tsx / App.tsx                 应用入口、路由、外壳、主题、引导流程
-│  ├─ components/                        LabFrame、ExperimentRunner、LineChart、BifurcationCanvas、Modal、ui
+│  ├─ components/                        LabFrame、GuideBuddy、SceneFX、ExperimentRunner、LineChart、BifurcationCanvas、Modal、ui
 │  ├─ core/
-│  │  ├─ types.ts / labs.ts / story.ts   结构、实验室元数据、主线/结局/证据/成就/等级
+│  │  ├─ types.ts / labs.ts / story.ts   结构、实验室元数据（含“说人话”说明）、完整主线/结局/证据/成就/等级
+│  │  ├─ guide.ts / scenefx.ts           新手下一步引导逻辑、全屏过场事件总线
 │  │  ├─ store.tsx / storage.ts          全局状态、自动保存与恢复、XP、记录、导入导出
 │  │  ├─ share.ts                        分享 API 客户端与链接编解码
 │  │  ├─ audio.ts / format.ts            本地合成音效与环境声、格式化
 │  │  ├─ math/                           安全表达式、符号微积分、序列/递归/Logistic
 │  │  ├─ data/archive.ts                 虚构档案、差分、结构、索引谜题
 │  │  ├─ network/engine.ts               IP/路由/代理/DNS 仿真与三组故障拓扑
+│  │  ├─ reality/light.ts                α 观测室光路谜题的纯逻辑（可单测）
 │  │  └─ creator/                        实验定义类型、校验器、规则引擎、模板
 │  ├─ pages/
 │  │  ├─ Lobby.tsx / Story.tsx / Profile.tsx / Gallery.tsx / PlayPage.tsx / Admin.tsx
-│  │  ├─ math/（7 个子实验） / math 外壳 MathLab.tsx
-│  │  ├─ DataLab.tsx / NetworkLab.tsx / CognitiveLab.tsx
-│  │  ├─ RealityLab.tsx + reality/map.ts、reality/render.ts
+│  │  ├─ math/（7 个子实验） / math 外壳 MathLab.tsx（支持 ?tab= 直达）
+│  │  ├─ DataLab.tsx / NetworkLab.tsx / CognitiveLab.tsx（前两者支持 ?tab= 直达）
+│  │  ├─ RealityLab.tsx + reality/map.ts、reality/render.ts、reality/LightPuzzle.tsx
 │  │  ├─ Workshop.tsx + workshop/blocks.tsx
 │  │  └─ ...
 │  └─ styles/global.css、labs.css
@@ -113,10 +117,10 @@ idea-lab/
 ├─ .github/workflows/deploy-pages.yml     静态前端自动发布工作流
 ├─ tests/
 │  ├─ math.test.ts / data.test.ts / network.test.ts / creator.test.ts
-│  ├─ storage-share.test.ts / story.test.ts
+│  ├─ storage-share.test.ts / story.test.ts / guide.test.ts / reality-light.test.ts
 │  └─ e2e/                                Playwright 端到端测试（含 helper 与任务封装）
 ├─ docs/                                  用户、部署、数据、测试与清单文档
-└─ bohr/qa/                               自动截图巡检脚本与最终视觉回归截图（不参与构建）
+└─ bohr/qa/                               自动截图巡检脚本与最终视觉回归截图（final/ 26 张 + polish/ 20 张，不参与构建）
 ```
 
 ## 架构与关键实现
@@ -126,7 +130,9 @@ idea-lab/
 - **声明式实验**：`ExperimentDef` 只描述变量、模块与设置；`engine.ts` 的校验器将不可信输入裁剪为安全定义，规则引擎逐 tick 执行数学、逻辑、事件、数据与输出模块，并限制步数、表达式长度、事件数与序列长度。服务端有独立的等价校验与内容过滤，**从不执行**上传内容。
 - **主线驱动**：`STORY_ACTS` 的任务是对 `GameState.progress.flags` 的纯函数检查；实验室完成真实操作后写入标志、日志、证据与 XP，剧情页只读取这些结果。
 - **分享后端**：单个 Node 进程提供 REST API 与静态站点；SQLite 使用 WAL。发布时生成独立编辑令牌，数据库只保存其 SHA-256 哈希；公开读取与管理列表永不返回令牌或哈希。举报以 `(experiment_id, reporter)` 唯一约束去重。
-- **视觉系统**：设计令牌统一控制深色 / 浅色 / 跟随系统主题；移动端底部导航 + 安全区适配；界面以中文为主，仅保留少量英文眉题与品牌口号。
+- **视觉系统**：设计令牌统一控制深色 / 浅色 / 跟随系统主题；移动端底部导航 + 安全区适配；界面以中文为主，仅保留少量英文眉题与品牌口号。过场、相位切换与光路谜题全部用 CSS / SVG / Canvas 原生实现，不引入外部素材或 IP 资产。
+- **零基础引导**：`src/core/guide.ts` 的 `nextGuideStep(state)` 只读取真实进度，返回唯一“下一步”及可直接导航的页签级路由；`GuideBuddy` 顶栏助手与大厅卡片共用同一份逻辑，避免“说明和按钮对不上”。`GuideBuddy` 面板、`SceneFX` 过场和光路谜题都会在 `prefers-reduced-motion` 或用户设置“减少动画”时简化 / 跳过。
+- **视觉化解密**：α 观测室的光路谜题把三面可点击 / 可键盘操作的镜子放在 5×5 玻璃星图上，光束、接收镜片与“提示”高亮实时反馈；数据考古室的 16 字节“字段拼图”彩色长条与分段标签把抽象的字段切分变成看得见的覆盖过程。
 
 更完整的数据结构与 API 说明见 [docs/DATA_AND_SAVES.md](docs/DATA_AND_SAVES.md)。
 
@@ -134,10 +140,10 @@ idea-lab/
 
 ```powershell
 npm run typecheck      # TypeScript 检查
-npm test               # Vitest 单元/引擎测试（6 个文件，48 项）
+npm test               # Vitest 单元/引擎测试（8 个文件，58 项）
 npm run test:server    # Node 服务集成测试（7 项，内存 SQLite）
 npm run build          # 类型检查 + 生产构建
-npm run test:e2e       # 构建 + Playwright 端到端（15 项，自动启动 8790 端口的内存数据库服务）
+npm run test:e2e       # 构建 + Playwright 端到端（16 项，自动启动 8790 端口的内存数据库服务）
 npm run test:all       # 单元 + 服务 + 构建 + 端到端
 npm run db:backup      # 在线 SQLite 快照备份
 ```

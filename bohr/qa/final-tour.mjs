@@ -30,7 +30,7 @@ async function onboard(page, name, theme = null) {
 
 async function go(page, hash) {
   await page.evaluate((h) => { window.location.hash = `#${h}`; }, hash);
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(1000);
 }
 
 async function shot(page, name, full = false) {

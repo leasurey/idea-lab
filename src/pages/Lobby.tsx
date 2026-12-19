@@ -5,6 +5,7 @@ import {
   Binary,
   Blocks,
   BookOpenText,
+  Bot,
   BrainCircuit,
   Check,
   CheckCircle2,
@@ -23,6 +24,7 @@ import { ENDING_BY_ID, EVIDENCE_BY_ID, STORY_ACTS, levelInfo } from '../core/sto
 import { useGame } from '../core/store';
 import type { LabId } from '../core/types';
 import { formatDateTime, timeAgo } from '../core/format';
+import { nextGuideStep } from '../core/guide';
 import { ProgressBar } from '../components/ui';
 
 const LAB_ICONS: Record<LabId, typeof Sigma> = {
@@ -74,6 +76,7 @@ export default function Lobby() {
     .slice(-2)
     .reverse();
   const name = state.profile.name || '新研究员';
+  const guide = useMemo(() => nextGuideStep(state), [state]);
 
   return (
     <div className="lobby">
@@ -132,6 +135,30 @@ export default function Lobby() {
             <span>IDEA · CENTRAL RESEARCH SYSTEM</span>
             <b>在线 · 未完成协议{ending === 'archive' ? '已关闭' : ending === 'blank' ? '已暂停' : '运行中'}</b>
           </div>
+        </div>
+      </section>
+
+      <section className="lobby-guide panel" data-testid="lobby-guide">
+        <div className="lobby-guide-mark" aria-hidden="true">
+          <Bot size={23} />
+        </div>
+        <div className="lobby-guide-copy">
+          <div className="eyebrow">不知道从哪开始？ · {guide.badge}</div>
+          <h2>{guide.title}</h2>
+          <p>{guide.plain[0]}</p>
+        </div>
+        <div className="lobby-guide-actions">
+          <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate(guide.to)} data-testid="lobby-guide-go">
+            {guide.actionLabel} <ArrowRight size={17} />
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => window.dispatchEvent(new Event('idea-open-guide'))}
+            data-testid="lobby-guide-open"
+          >
+            <Bot size={14} /> 一步一步教我
+          </button>
         </div>
       </section>
 

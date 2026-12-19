@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { clickTab, go, onboard, playerPosition, savedState, waitForFlag, waitForSave, walkTo } from './helpers';
+import { solveLightPuzzle } from './labTasks';
 
 test('math lab: function observation, symbolic derivatives and logistic chaos record real results', async ({ page }) => {
   await onboard(page, '数学测试员');
@@ -148,6 +149,7 @@ test('reality lab: explore three realities, collect the three clues by walking, 
   await walkTo(page, { x: 15.3, y: 2.35 });
   await expect(stateEl).toHaveAttribute('data-nearby', 'telescope');
   await page.getByTestId('reality-interact').click();
+  await solveLightPuzzle(page);
   await expect(page.getByTestId('reality-dialog')).toContainText('相位一');
   await expect(page.getByTestId('reality-dialog')).toContainText('7');
   await page.getByTestId('reality-dialog-close').click();

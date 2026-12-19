@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   CheckCircle2,
@@ -324,7 +325,17 @@ const TABS = [
 export default function NetworkLab() {
   const { state, recordFlag, recordExperiment, toast } = useGame();
   const missions = useMemo(() => createMissions(), []);
-  const [tab, setTab] = useState<'sandbox' | 'missions'>('sandbox');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab: 'sandbox' | 'missions' = searchParams.get('tab') === 'missions' ? 'missions' : 'sandbox';
+  const setTab = useCallback(
+    (next: 'sandbox' | 'missions') => {
+      const params = new URLSearchParams(searchParams);
+      if (next === 'sandbox') params.delete('tab');
+      else params.set('tab', next);
+      setSearchParams(params, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
   const [missionIndex, setMissionIndex] = useState(0);
   const [sandboxTopology, setSandboxTopology] = useState<Topology>(() => loadSandboxTopology());
   const [missionTopology, setMissionTopology] = useState<Topology>(() => cloneTopology(missions[0].topology));

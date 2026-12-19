@@ -30,6 +30,7 @@ import {
   PLAYER_SPEED,
 } from './reality/map';
 import { Camera, clampCamera, computeView, drawWorld } from './reality/render';
+import LightPuzzle from './reality/LightPuzzle';
 
 interface DialogState {
   kicker?: string;
@@ -54,10 +55,12 @@ export default function RealityLab() {
   const [nearby, setNearby] = useState<{ id: string; label: string } | null>(null);
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [codeOpen, setCodeOpen] = useState(false);
+  const [lightOpen, setLightOpen] = useState(false);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [revealOpen, setRevealOpen] = useState(false);
   const [activePad, setActivePad] = useState<string | null>(null);
+  const [shiftFx, setShiftFx] = useState<{ id: number; glyph: string; label: string; color: string } | null>(null);
   const [room, setRoom] = useState(() => roomAt(SPAWN.x, SPAWN.y).name);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -78,7 +81,13 @@ export default function RealityLab() {
   const hotspots = useMemo(() => hotspotsFor(reality), [reality]);
   hotspotsRef.current = hotspots;
   realityRef.current = reality;
-  modalOpenRef.current = Boolean(dialog || codeOpen || revealOpen);
+  modalOpenRef.current = Boolean(dialog || codeOpen || revealOpen || lightOpen);
+
+  useEffect(() => {
+    if (!shiftFx) return;
+    const timer = window.setTimeout(() => setShiftFx(null), 720);
+    return () => window.clearTimeout(timer);
+  }, [shiftFx]);
 
   const clues = useMemo(
     () => ({
@@ -222,12 +231,15 @@ export default function RealityLab() {
     nearbyIdRef.current = '';
     setNearby(null);
     cameraInitRef.current = false;
-    flashRef.current = 1;
+    const still = document.documentElement.dataset.reduceMotion === 'true';
+    flashRef.current = still ? 0 : 1;
     setReality(next);
     setCodeOpen(false);
+    setLightOpen(false);
     setDialog(null);
     sfx('phase');
     const meta = REALITIES.find((r) => r.id === next)!;
+    setShiftFx(still ? null : { id: Date.now(), glyph: meta.glyph, label: meta.label, color: meta.color });
     toast(`相位切换：${meta.glyph} ${meta.label}`, 'info');
   }, [toast]);
 
@@ -265,10 +277,12 @@ export default function RealityLab() {
       const c = cluesRef.current;
       switch (h.kind) {
         case 'clue1':
-          openClue(1, 'α 基线现实 · 观测镜', [
-            '目镜的刻度盘稳稳停在 7。旁边贴着一张发黄的标签：“相位一。别在同一个现实里找齐其余两段。”',
-            '窗外是一片均匀的暗蓝色，像一张还没有被写入的底片。',
-          ]);
+          if (cluesRef.current.c1) {
+            openClue(1, 'α 基线现实 · 观测镜', []);
+          } else {
+            setLightOpen(true);
+            sfx('select');
+          }
           break;
         case 'clue2':
           openClue(2, 'β 偏移现实 · 漂移的档案柜', [
@@ -403,6 +417,14 @@ export default function RealityLab() {
     },
     [openClue],
   );
+
+  const handleLightClaim = useCallback(() => {
+    setLightOpen(false);
+    openClue(1, 'α 基线现实 · 观测镜', [
+      '三面镜子把星光一路送进镜片，目镜的刻度盘亮了起来，稳稳停在 7。旁边贴着一张发黄的标签：“相位一。别在同一个现实里找齐其余两段。”',
+      '窗外是一片均匀的暗蓝色，像一张还没有被写入的底片。',
+    ]);
+  }, [openClue]);
 
   const interactRef = useRef<() => void>(() => {});
   const switchRef = useRef<(next: RealityId) => void>(() => {});
@@ -551,6 +573,18 @@ export default function RealityLab() {
           <div className="reality-canvas-box">
             <canvas ref={canvasRef} className="reality-canvas" data-testid="reality-canvas" aria-label={`第七观测站，当前位于${meta.label}的${room}`} />
 
+            {shiftFx && (
+              <div key={shiftFx.id} className="reality-shift-fx" style={{ ['--phase' as string]: shiftFx.color }} aria-hidden="true" data-testid="reality-shift-fx">
+                <span className="reality-shift-ring" />
+                <span className="reality-shift-ring ring-2" />
+                <span className="reality-shift-scan" />
+                <div className="reality-shift-tag">
+                  <b>{shiftFx.glyph}</b>
+                  <span>REALITY SHIFT<br />{shiftFx.label}</span>
+                </div>
+              </div>
+            )}
+
             <div className="reality-hud-top">
               <div className="reality-loc">
                 <strong>{room}</strong>
@@ -657,6 +691,8 @@ export default function RealityLab() {
       </div>
 
       {/* Mobile-friendly reality switcher duplicated below? No — tabs overlay are touch accessible. */}
+
+      <LightPuzzle open={lightOpen} onClose={() => setLightOpen(false)} onClaim={handleLightClaim} />
 
       <Modal
         open={Boolean(dialog)}

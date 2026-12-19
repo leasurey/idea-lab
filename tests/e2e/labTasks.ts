@@ -72,6 +72,24 @@ export async function doCognitionCase1(page: Page): Promise<void> {
   await waitForFlag(page, 'cognition.case.1');
 }
 
+/** Solve the α observation-room light puzzle: rotate the three mirrors once each and claim phase one. */
+export async function solveLightPuzzle(page: Page): Promise<void> {
+  await expect(page.getByTestId('light-puzzle-modal')).toBeVisible();
+  const puzzle = page.getByTestId('light-puzzle');
+  await expect(puzzle).toHaveAttribute('data-solved', 'false');
+  // The hint button must point at exactly one still-wrong mirror before any turn.
+  await page.getByTestId('light-hint').click();
+  await expect(page.locator('.light-hint-ring')).toHaveCount(1);
+  const targets: Record<string, string> = { A: '/', B: '/', C: '\\' };
+  for (const id of ['A', 'B', 'C'] as const) {
+    await page.getByTestId(`light-mirror-${id}`).click();
+    await expect(page.getByTestId(`light-mirror-${id}`)).toHaveAttribute('data-orientation', targets[id]);
+  }
+  await expect(puzzle).toHaveAttribute('data-solved', 'true');
+  await expect(page.getByTestId('light-solved-banner')).toContainText('相位一');
+  await page.getByTestId('light-claim').click();
+}
+
 /** Walk through α/β/γ, collect clues 7/4/9 and unlock the core terminal. Leaves the reveal modal closed. */
 export async function doRealitySolution(page: Page): Promise<void> {
   await go(page, '/lab/reality');
@@ -85,6 +103,7 @@ export async function doRealitySolution(page: Page): Promise<void> {
   await walkTo(page, { x: 15.3, y: 2.35 });
   await expect(stateEl).toHaveAttribute('data-nearby', 'telescope');
   await page.getByTestId('reality-interact').click();
+  await solveLightPuzzle(page);
   await expect(page.getByTestId('reality-dialog')).toContainText('相位一');
   await page.getByTestId('reality-dialog-close').click();
   await waitForFlag(page, 'reality.clue.1');

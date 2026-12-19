@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import LabFrame from '../components/LabFrame';
 import { Tabs } from '../components/ui';
 import FunctionLab from './math/FunctionLab';
@@ -20,7 +20,15 @@ const TABS = [
 ];
 
 export default function MathLab() {
-  const [tab, setTab] = useState('function');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('tab');
+  const tab = TABS.some((t) => t.id === requested) ? (requested as string) : 'function';
+  const setTab = (id: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (id === 'function') next.delete('tab');
+    else next.set('tab', id);
+    setSearchParams(next, { replace: true });
+  };
   return (
     <LabFrame lab="math" subnav={<Tabs tabs={TABS} active={tab} onChange={setTab} ariaLabel="数学实验室实验" className="lab-tabs" />}>
       {tab === 'function' && <FunctionLab />}

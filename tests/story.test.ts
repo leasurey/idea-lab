@@ -31,14 +31,18 @@ describe('main story structure', () => {
     expect(STORY_ACTS.map((a) => a.title)).toEqual(['初次接入', '异常记录', '交叉验证', '未完成的答案', '新的问题']);
     expect(STORY_ACTS.map((a) => a.objectives.length)).toEqual([2, 3, 3, 2, 0]);
     for (const act of STORY_ACTS) {
-      expect(act.intro.length).toBeGreaterThan(3);
+      // Full-length scenes: every act opens with a multi-beat dialogue, never a placeholder.
+      expect(act.intro.length).toBeGreaterThanOrEqual(12);
       expect(act.subtitle.length).toBeGreaterThan(0);
       // Acts 1–4 close with a submitted record; act 5 closes with the chosen ending epilogue instead.
-      if (act.id < 5) expect(act.outro.length).toBeGreaterThan(0);
+      if (act.id < 5) expect(act.outro.length).toBeGreaterThanOrEqual(10);
     }
     const speakers = new Set(STORY_ACTS.flatMap((a) => a.intro.map((b) => b.speaker)));
     expect(speakers.has('IDEA')).toBe(true);
     expect(speakers.has('顾岚')).toBe(true);
+    expect(speakers.has('林栖')).toBe(true);
+    expect(speakers.has('系统')).toBe(true);
+    expect(speakers.has('你')).toBe(true);
     // The story must explicitly ask the central question and follow it with three substantive endings.
     const allText = STORY_ACTS.flatMap((a) => [...a.intro, ...a.outro]).map((b) => b.text).join('\n');
     expect(allText).toContain('如果一个系统已经知道所有已知答案，它是否还有必要继续研究？');
@@ -104,7 +108,9 @@ describe('act objectives match real experiment flags', () => {
     const questions = ENDINGS.map((e) => `${e.title}${e.thesis}${e.description}${e.benefit}${e.cost}`);
     expect(new Set(questions).size).toBe(3);
     for (const ending of ENDINGS) {
-      expect(ending.epilogue.length).toBeGreaterThan(2);
+      // Each ending includes a complete epilogue, not a two-line summary.
+      expect(ending.epilogue.length).toBeGreaterThanOrEqual(10);
+      expect(ending.plain.length).toBeGreaterThan(8);
       expect(ending.lobbyLine.length).toBeGreaterThan(5);
       expect(ENDING_BY_ID[ending.id].title).toBe(ending.title);
     }

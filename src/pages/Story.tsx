@@ -9,6 +9,7 @@ import {
   Circle,
   FileText,
   Lock,
+  Pause,
   Play,
   RotateCcw,
   ScrollText,
@@ -32,6 +33,7 @@ import type { EndingId } from '../core/types';
 import { Modal, ConfirmModal } from '../components/Modal';
 import { Badge, ProgressBar, Tabs } from '../components/ui';
 import { sfx } from '../core/audio';
+import { playSceneFx } from '../core/scenefx';
 import { LAB_ICONS_MAP } from '../components/labIcons';
 
 interface PlayingState {
@@ -85,10 +87,18 @@ function DialogueStage({
   const isFinal = playing.index >= beats.length - 1;
   const scrollRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const [auto, setAuto] = useState(false);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [playing.index]);
+
+  // Optional auto-advance so the player can sit back and listen.
+  useEffect(() => {
+    if (!auto || isFinal) return;
+    const timer = window.setTimeout(() => onNext(), 4200);
+    return () => window.clearTimeout(timer);
+  }, [auto, isFinal, playing.index, onNext]);
 
   return (
     <section className={`dialogue-stage ${playing.type === 'outro' ? 'outro' : 'intro'}`} data-testid="dialogue-stage">
@@ -99,9 +109,20 @@ function DialogueStage({
           </div>
           <h2>{act.title}</h2>
         </div>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onSkip} data-testid="dialogue-skip">
-          <SkipForward size={15} /> 跳过演出
-        </button>
+        <div className="dialogue-head-actions">
+          <button
+            type="button"
+            className={`btn btn-ghost btn-sm ${auto ? 'active' : ''}`}
+            onClick={() => setAuto((v) => !v)}
+            aria-pressed={auto}
+            data-testid="dialogue-auto"
+          >
+            {auto ? <Pause size={14} /> : <Play size={14} />} {auto ? '暂停自动播放' : '自动播放'}
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onSkip} data-testid="dialogue-skip">
+            <SkipForward size={15} /> 跳过对话
+          </button>
+        </div>
       </div>
       <div className="dialogue-stage-bg" aria-hidden="true">
         <span className="stage-orb" />
@@ -122,7 +143,7 @@ function DialogueStage({
           <span className={`dlg-mini-avatar ${speakerClass(last.speaker)}`}>{speakerAvatar(last.speaker)}</span>
           <div>
             <b>{last.speaker === '你' ? '研究员（你）' : last.speaker}</b>
-            <p>{isFinal ? '本段记录已到末尾。' : '点击继续显示下一句。'}</p>
+            <p>{isFinal ? '本段记录已到末尾。' : auto ? '正在自动播放，也可以随时点“继续”看下一句。' : '点击“继续”显示下一句，也可以打开“自动播放”。'}</p>
           </div>
         </div>
         <button type="button" className="btn btn-primary btn-lg" onClick={onNext} data-testid="dialogue-next">
@@ -191,6 +212,17 @@ export default function Story() {
       const next = advanceAct();
       sfx('success');
       toast(`新档案已更新：第 ${next} 幕开放。`, 'success');
+      const nextAct = STORY_ACTS.find((a) => a.id === next);
+      if (nextAct) {
+        playSceneFx({
+          eyebrow: `ACT 0${next} · NEW RECORD`,
+          title: `${nextAct.numeral} · ${nextAct.title}`,
+          sub: nextAct.subtitle,
+          tone: 'act',
+          accent: '#a78bfa',
+          duration: 1300,
+        });
+      }
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -208,9 +240,18 @@ export default function Story() {
 
   const confirmEnding = () => {
     if (!endingChoice) return;
+    const chosen = ENDING_BY_ID[endingChoice];
     chooseEnding(endingChoice);
-    toast(`结局已写入档案：${ENDING_BY_ID[endingChoice].title}。`, 'success');
+    toast(`结局已写入档案：${chosen.title}。`, 'success');
     sfx('clue');
+    playSceneFx({
+      eyebrow: 'ENDING ARCHIVED · 结局已归档',
+      title: chosen.title,
+      sub: chosen.thesis,
+      tone: 'ending',
+      accent: chosen.color,
+      duration: 1600,
+    });
     setEndingChoice(null);
   };
 
@@ -356,6 +397,7 @@ export default function Story() {
                           <Badge tone={progress.endings.includes(e.id) ? 'success' : 'default'}>{progress.endings.includes(e.id) ? '已体验' : e.en}</Badge>
                         </div>
                         <h3>{e.title}</h3>
+                        <p className="ending-plain">{e.plain}</p>
                         <p className="ending-thesis">{e.thesis}</p>
                         <p className="ending-desc">{e.description}</p>
                         <div className="ending-tradeoff">
@@ -404,9 +446,9 @@ export default function Story() {
               <div className="eyebrow">KEY PEOPLE</div>
               <h3>关键人物与系统</h3>
               <div className="cast-grid">
-                <div className="cast-card sp-idea"><span className="dlg-avatar">I</span><div><b>IDEA</b><p>研究所的中央智能系统。最初的项目是“问题零”：研究一个新问题如何产生。它擅长回答，却不擅长提问。</p></div></div>
-                <div className="cast-card sp-lin"><span className="dlg-avatar">林</span><div><b>林栖</b><p>值班主管。对 IDEA 的“归档噪声”解释保持怀疑，坚持任何结论都要有可核对的证据。</p></div></div>
-                <div className="cast-card sp-gu"><span className="dlg-avatar">顾</span><div><b>顾岚</b><p>第七观测站常驻观测员。她的状态在 α、β、γ 三个现实中分叉；每个版本留下的东西并不相同。</p></div></div>
+                <div className="cast-card sp-idea"><span className="dlg-avatar">I</span><div><b>IDEA</b><p>研究所的中央智能系统。三年前为“问题零”而建：研究一个新问题如何产生。它知道所有已知答案，却不知道怎样问出一个真正的新问题。</p></div></div>
+                <div className="cast-card sp-lin"><span className="dlg-avatar">林</span><div><b>林栖</b><p>值班主管。对 IDEA 的“归档噪声”解释保持怀疑，坚持任何结论都要有可核对的证据；也是那个提醒你“做错可以重来”的人。</p></div></div>
+                <div className="cast-card sp-gu"><span className="dlg-avatar">顾</span><div><b>顾岚</b><p>第七观测站常驻观测员，第一个提交“系统不可解释事件”的人。为了不让任何一版自己替另外两版回答，她走进了 α、β、γ 三个现实。</p></div></div>
               </div>
             </section>
           </div>
