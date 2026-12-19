@@ -6,8 +6,11 @@
 
 - 前端：React 19 + TypeScript + Vite 7 + React Router 7（HashRouter）
 - 分享服务：Express 5 + Node 24 内置 `node:sqlite`
-- 测试：Vitest 48 项、Node 服务集成测试 7 项、Playwright 端到端测试 12 项
+- 测试：Vitest 48 项、Node 服务集成测试 7 项、Playwright 端到端测试 13 项
 - 数据边界：研究存档只保存在当前浏览器；公开分享只在你主动发布时发生，并明确区分“静态链接分享”和“在线分享服务”
+
+**在线体验（GitHub Pages，纯静态前端）**：<https://leasurey.github.io/idea-lab/>
+可完整游玩单机内容、使用官方策展与离线链接分享；社区公开、举报与审核台需要按下文在本地或服务器运行 Node 分享服务。源码仓库：<https://github.com/leasurey/idea-lab>。
 
 ![研究所大厅](bohr/qa/final/lobby-dark.png)
 
@@ -134,7 +137,8 @@ npm run typecheck      # TypeScript 检查
 npm test               # Vitest 单元/引擎测试（6 个文件，48 项）
 npm run test:server    # Node 服务集成测试（7 项，内存 SQLite）
 npm run build          # 类型检查 + 生产构建
-npm run test:e2e       # Playwright 端到端（自动启动构建后的服务，内存数据库）
+npm run test:all       # 单元 + 服务 + 构建 + 端到端
+npm run db:backup      # 在线 SQLite 快照备份
 ```
 
 端到端测试默认使用已安装的 Microsoft Edge / Chrome（`playwright.config.ts` 自动探测）；如需其他浏览器可设置 `E2E_BROWSER_PATH`。测试结果、覆盖范围与未自动化验证项见 [docs/TESTING.md](docs/TESTING.md)。

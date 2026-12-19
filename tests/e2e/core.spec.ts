@@ -118,3 +118,45 @@ test('theme, persistence, export and import of the local save work through the U
   const after = await savedState(page);
   expect(after.profile.name).toBe('导入恢复员');
 });
+
+test('hypothesis board: create a hypothesis, link the latest log, verify it and persist across reload', async ({ page }) => {
+  test.setTimeout(60_000);
+  await onboard(page, '假设测试员');
+
+  // Create a real lab log first so the hypothesis can be linked to it.
+  await go(page, '/lab/math');
+  await page.getByTestId('math-record').click();
+  await waitForFlag(page, 'math.boot');
+
+  await page.getByRole('button', { name: /日志与假设/ }).click();
+  await page.getByRole('tab', { name: /假设板/ }).click();
+  const question = 'r 超过 3.57 后，初值的微小差异会被指数放大';
+  await expect(page.getByTestId('hypothesis-question')).toBeVisible();
+  await page.getByTestId('hypothesis-question').fill(question);
+  await page.locator('input[placeholder^="例如：x0 增加"]').fill('两条初值相差 1e-9 的轨迹在 40 步后差值会超过 0.05');
+  await page.getByTestId('hypothesis-submit').click();
+  await waitForSave(page, (s) => s.progress.hypotheses.length === 1 && s.progress.hypotheses[0].status === 'open' && s.progress.hypotheses[0].question === question);
+
+  const card = page.locator('.hyp-card').first();
+  await expect(card).toContainText(question);
+  await expect(card).toContainText('尚未关联实验日志');
+
+  await card.getByRole('button', { name: '关联最新日志' }).click();
+  await waitForSave(page, (s) => Boolean(s.progress.hypotheses[0].logId));
+  await expect(card).toContainText('关联日志：');
+
+  await card.getByRole('button', { name: '得到支持', exact: true }).click();
+  await waitForSave(page, (s) => s.progress.hypotheses[0].status === 'supported');
+  await expect(page.getByText('成就解锁：猜想与检验').last()).toBeVisible();
+  await expect(card.getByRole('button', { name: '得到支持', exact: true })).toBeDisabled();
+
+  // The verified hypothesis, its status and its linked log survive a full reload.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await go(page, '/lab/math');
+  await page.getByRole('button', { name: /日志与假设/ }).click();
+  await page.getByRole('tab', { name: /假设板/ }).click();
+  const persisted = page.locator('.hyp-card').first();
+  await expect(persisted).toContainText(question);
+  await expect(persisted).toContainText('关联日志：');
+  await expect(persisted.getByRole('button', { name: '得到支持', exact: true })).toBeDisabled();
+});
