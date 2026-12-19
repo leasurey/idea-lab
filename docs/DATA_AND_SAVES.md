@@ -2,6 +2,8 @@
 
 本文档说明三块数据：浏览器本地存档、分享服务端 SQLite、以及分享链接的编码格式。所有格式对应当前代码版本（存档 `version: 1`、实验 Schema `version: 1`、服务端 `0001` 初始表结构）。
 
+> **v2 兼容性说明（2026-12-20）**：v2 重构没有改变 `GameState` 结构、`localStorage` 键名或存档 `version`，上一版存档可直接读取，无需迁移。新增的全屏影院状态、View Transition 标记、现实撕裂快照、相位墙走廊、常驻星图都是运行时 UI 或固定地图数据（`PHASE_GATES` / `GRIDS`），不新增本地存档键。核心终端仍写入原来的 `reality.solved` 标志；`reality.clue.1..3`、`reality.enter`、`reality.visits` 的含义不变。
+
 ## 1. 数据放在哪里
 
 | 数据 | 位置 | 是否离开设备 |
@@ -27,7 +29,9 @@
 
 浏览器站点数据被清除时这些键都会消失，本地存档不可从服务器恢复。需要迁移请使用档案页的导出 / 导入。
 
-新手引导、场景过场与光路谜题都没有新增本地存储键：引导步骤是对现有 `GameState` 的纯函数推导；过场只是一次性 UI 事件；光路谜题每次打开都从初始朝向开始，只有解开后点“读取相位一”才把 `reality.clue.1` 写入 `GameState.progress.flags`。数学 / 数据 / 网络实验室的当前页签由 URL 的 `?tab=` 决定（例如 `#/lab/math?tab=function`），不写入存档；直接打开 `#/lab/math` 仍回到默认“函数”页。
+新手引导、v2 影院 / 镜头转场、常驻星图、现实撕裂与相位墙走廊都没有新增本地存储键：引导步骤是对现有 `GameState` 的纯函数推导；影院播放、剧场幕名、撕裂快照与 View Transition 标记都是一次性内存状态（其中快照是切换瞬间的 `canvas.toDataURL` JPEG，不落盘）；光路谜题每次打开都从初始朝向开始，只有解开后点“读取相位一”才把 `reality.clue.1` 写入 `GameState.progress.flags`；相位走廊的开合写在 `src/pages/reality/map.ts` 的静态常量里，不随存档变化。数学 / 数据 / 网络实验室的当前页签由 URL 的 `?tab=` 决定（例如 `#/lab/math?tab=function`），不写入存档；直接打开 `#/lab/math` 仍回到默认“函数”页。
+
+**排查 v2 时的一处提示**：如果手工改写 `localStorage` 后调用 `page.reload()`，旧页面会在 `pagehide` 时把内存中的旧 `GameState` 立即刷回，覆盖手改内容；自动化脚本应在首次加载前通过新上下文 / `storageState` / `addInitScript` 注入存档，或使用 `page.addInitScript`，不要依赖清空后立即 reload。
 
 ### 1.2 保存策略
 

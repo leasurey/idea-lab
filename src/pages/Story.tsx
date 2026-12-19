@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -7,7 +8,9 @@ import {
   CheckCircle2,
   ChevronRight,
   Circle,
+  Clock,
   FileText,
+  History,
   Lock,
   Pause,
   Play,
@@ -31,15 +34,29 @@ import {
 import { LAB_BY_ID } from '../core/labs';
 import type { EndingId } from '../core/types';
 import { Modal, ConfirmModal } from '../components/Modal';
-import { Badge, ProgressBar, Tabs } from '../components/ui';
+import { Badge, ProgressBar } from '../components/ui';
 import { sfx } from '../core/audio';
-import { playSceneFx } from '../core/scenefx';
 import { LAB_ICONS_MAP } from '../components/labIcons';
 
 interface PlayingState {
   type: 'intro' | 'outro';
   actId: number;
   index: number;
+}
+
+const ENDING_GLYPH: Record<EndingId, string> = { coquestion: '问', blank: '白', archive: '档' };
+
+const ACT_PLACE: Record<number, string> = {
+  1: '第七观测站 · 接入层',
+  2: '档案廊 · 03:42',
+  3: '交叉验证室 · 三盏灯下',
+  4: '第七观测站 · 相位未定',
+  5: '问题零 · 等待回答',
+};
+
+function artUrl(file: string): string {
+  // Resolve against the document so the URL stays correct when used inside a CSS custom property.
+  return new URL(`${import.meta.env.BASE_URL}${file}`, document.baseURI).href;
 }
 
 function speakerClass(speaker: string): string {
@@ -54,8 +71,12 @@ function speakerAvatar(speaker: string): string {
   if (speaker === 'IDEA') return 'I';
   if (speaker === '林栖') return '林';
   if (speaker === '顾岚') return '顾';
-  if (speaker === '系统') return '⌘';
+  if (speaker === '系统') return '系';
   return '你';
+}
+
+function speakerLabel(speaker: string): string {
+  return speaker === '你' ? '研究员（你）' : speaker;
 }
 
 function DialogueLine({ beat, active }: { beat: DialogueBeat; active?: boolean }) {
@@ -63,13 +84,17 @@ function DialogueLine({ beat, active }: { beat: DialogueBeat; active?: boolean }
     <div className={`dlg-line ${speakerClass(beat.speaker)} ${active ? 'active' : ''} ${beat.tone === 'alert' ? 'alert' : ''}`}>
       <span className="dlg-avatar">{speakerAvatar(beat.speaker)}</span>
       <div className="dlg-bubble">
-        <b>{beat.speaker === '你' ? '研究员（你）' : beat.speaker}</b>
+        <b>{speakerLabel(beat.speaker)}</b>
         <p>{beat.text}</p>
       </div>
     </div>
   );
 }
 
+/**
+ * Full-screen cinematic dialogue. One line fills the stage at a time over original key art;
+ * click anywhere (or Space / Enter / →) to advance. No inner scroll box.
+ */
 function DialogueStage({
   act,
   playing,
@@ -82,75 +107,183 @@ function DialogueStage({
   onSkip: () => void;
 }) {
   const beats = playing.type === 'intro' ? act.intro : act.outro;
-  const shown = beats.slice(0, playing.index + 1);
-  const last = shown[shown.length - 1];
+  const last = beats[playing.index];
   const isFinal = playing.index >= beats.length - 1;
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLDivElement>(null);
   const [auto, setAuto] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const beatKey = `${playing.type}-${playing.actId}-${playing.index}`;
+  const nextRef = useRef(onNext);
+  nextRef.current = onNext;
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [playing.index]);
-
-  // Optional auto-advance so the player can sit back and listen.
+  // Auto-advance so the player can sit back and listen.
   useEffect(() => {
     if (!auto || isFinal) return;
-    const timer = window.setTimeout(() => onNext(), 4200);
+    const timer = window.setTimeout(() => onNext(), 4600);
     return () => window.clearTimeout(timer);
   }, [auto, isFinal, playing.index, onNext]);
 
+  useEffect(() => {
+    setHistoryOpen(false);
+  }, [playing.type, playing.actId]);
+
+  // Space / Enter / → advance. Buttons keep their native keyboard behaviour.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(el.tagName)) return;
+      if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        nextRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const handleStageClick = (e: ReactMouseEvent<HTMLElement>) => {
+    const el = e.target as HTMLElement | null;
+    if (el && typeof el.closest === 'function' && el.closest('button, a, [data-no-advance]')) return;
+    onNext();
+  };
+
+  const style = {
+    '--cinema-art': `url("${artUrl(`story/act-${act.id}.jpg`)}")`,
+  } as CSSProperties;
+
+  const nextLabel = isFinal
+    ? playing.type === 'intro'
+      ? '完成开场记录'
+      : act.id >= 4
+        ? '完成第四幕，进入抉择'
+        : '提交记录，进入下一幕'
+    : '继续';
+
   return (
-    <section className={`dialogue-stage ${playing.type === 'outro' ? 'outro' : 'intro'}`} data-testid="dialogue-stage">
-      <div className="dialogue-head">
-        <div>
-          <div className="eyebrow">
-            {act.numeral} · {playing.type === 'intro' ? '开场记录' : '结幕记录'} · {playing.index + 1} / {beats.length}
-          </div>
-          <h2>{act.title}</h2>
+    <section
+      className={`dialogue-stage cinema-stage ${playing.type} ${speakerClass(last.speaker)}`}
+      data-testid="dialogue-stage"
+      data-act={act.id}
+      data-beat={playing.index}
+      onClick={handleStageClick}
+      style={style}
+    >
+      <div className="cinema-bg" aria-hidden="true" />
+      <div className="cinema-shade" aria-hidden="true" />
+      <div className="cinema-grain" aria-hidden="true" />
+
+      <header className="cinema-bar">
+        <div className="cinema-bar-left">
+          <span className="cinema-rec"><i /> {playing.type === 'intro' ? '开场记录' : '结幕记录'}</span>
+          <b>{act.numeral} · {act.title}</b>
+          <span className="cinema-count">{playing.index + 1} / {beats.length}</span>
         </div>
-        <div className="dialogue-head-actions">
+        <div className="cinema-pips" aria-hidden="true">
+          {beats.map((_, i) => <i key={i} className={i <= playing.index ? 'on' : ''} />)}
+        </div>
+        <div className="cinema-bar-actions">
+          {playing.index > 0 && (
+            <button
+              type="button"
+              className={`cinema-glass-btn ${historyOpen ? 'on' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setHistoryOpen((v) => !v);
+              }}
+              aria-expanded={historyOpen}
+              data-testid="dialogue-history-toggle"
+            >
+              <History size={15} /> 回看
+            </button>
+          )}
           <button
             type="button"
-            className={`btn btn-ghost btn-sm ${auto ? 'active' : ''}`}
-            onClick={() => setAuto((v) => !v)}
+            className={`cinema-glass-btn ${auto ? 'on' : ''}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setAuto((v) => !v);
+            }}
             aria-pressed={auto}
             data-testid="dialogue-auto"
           >
-            {auto ? <Pause size={14} /> : <Play size={14} />} {auto ? '暂停自动播放' : '自动播放'}
+            {auto ? <Pause size={14} /> : <Play size={14} />} {auto ? '暂停自动' : '自动播放'}
           </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onSkip} data-testid="dialogue-skip">
+          <button
+            type="button"
+            className="cinema-glass-btn cinema-skip"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSkip();
+            }}
+            data-testid="dialogue-skip"
+          >
             <SkipForward size={15} /> 跳过对话
           </button>
         </div>
-      </div>
-      <div className="dialogue-stage-bg" aria-hidden="true">
-        <span className="stage-orb" />
-      </div>
-      <div className="dialogue-transcript" ref={scrollRef} aria-live="polite">
-        {shown.length > 1 && (
-          <div className="dialogue-history-toggle" aria-hidden="true">
-            已显示 {shown.length - 1} 条先前记录
+      </header>
+
+      {historyOpen && (
+        <aside className="cinema-history" data-no-advance data-testid="dialogue-history" onClick={(e) => e.stopPropagation()}>
+          <div className="cinema-history-head">
+            <span><History size={14} /> 刚才的对话</span>
+            <button type="button" className="icon-btn" onClick={() => setHistoryOpen(false)} aria-label="关闭回看">
+              <X size={15} />
+            </button>
           </div>
-        )}
-        {shown.map((b, i) => (
-          <DialogueLine key={`${playing.type}-${playing.actId}-${i}`} beat={b} active={i === shown.length - 1} />
-        ))}
-        <div ref={endRef} />
-      </div>
-      <div className="dialogue-foot">
-        <div className="dialogue-current">
-          <span className={`dlg-mini-avatar ${speakerClass(last.speaker)}`}>{speakerAvatar(last.speaker)}</span>
-          <div>
-            <b>{last.speaker === '你' ? '研究员（你）' : last.speaker}</b>
-            <p>{isFinal ? '本段记录已到末尾。' : auto ? '正在自动播放，也可以随时点“继续”看下一句。' : '点击“继续”显示下一句，也可以打开“自动播放”。'}</p>
+          <div className="cinema-history-list">
+            {beats.slice(0, playing.index).map((b, i) => (
+              <div key={i} className={`cinema-history-line ${speakerClass(b.speaker)}`}>
+                <b>{speakerLabel(b.speaker)}</b>
+                <p>{b.text}</p>
+              </div>
+            ))}
           </div>
+        </aside>
+      )}
+
+      <div className="cinema-opening" key={`open-${playing.type}-${playing.actId}`} aria-hidden="true">
+        <span className="cinema-opening-num">{act.numeral}</span>
+        <div>
+          <small>{playing.type === 'intro' ? 'OPENING RECORD' : 'CLOSING RECORD'}</small>
+          <b>{playing.type === 'intro' ? act.title : `${act.title} · 结幕`}</b>
         </div>
-        <button type="button" className="btn btn-primary btn-lg" onClick={onNext} data-testid="dialogue-next">
-          {isFinal ? (playing.type === 'intro' ? '完成开场记录' : act.id >= 4 ? '完成第四幕，进入抉择' : '提交记录，进入下一幕') : '继续'}
-          <ChevronRight size={17} />
-        </button>
       </div>
+
+      <div className="cinema-cast" aria-hidden="true">
+        <div className={`cinema-sigil ${speakerClass(last.speaker)}`} key={`sigil-${beatKey}`}>
+          <span>{speakerAvatar(last.speaker)}</span>
+          <i className="sigil-ring ring-a" />
+          <i className="sigil-ring ring-b" />
+        </div>
+        <div className="cinema-cast-meta">
+          <small><Clock size={12} /> {ACT_PLACE[act.id]}</small>
+          <b>{speakerLabel(last.speaker)}</b>
+        </div>
+      </div>
+
+      <div className={`cinema-caption ${last.tone === 'alert' ? 'alert' : ''}`} key={`cap-${beatKey}`}>
+        <div className="cinema-caption-meta">
+          <span className={`cinema-speaker ${speakerClass(last.speaker)}`}>{speakerLabel(last.speaker)}</span>
+          <span>{playing.type === 'intro' ? '开场记录' : '结幕记录'} · {playing.index + 1} / {beats.length}</span>
+        </div>
+        <p className="cinema-line">{last.text}</p>
+        <div className="cinema-caption-foot">
+          <span className="cinema-hint"><kbd>空格</kbd> 或点击任意处继续</span>
+          <button
+            type="button"
+            className="cinema-next"
+            onClick={(e) => {
+              e.stopPropagation();
+              onNext();
+            }}
+            data-testid="dialogue-next"
+          >
+            {nextLabel} <ChevronRight size={18} />
+          </button>
+        </div>
+      </div>
+
+      <div className="cinema-fade" aria-hidden="true" />
     </section>
   );
 }
@@ -164,10 +297,34 @@ export default function Story() {
   const [evidenceOpen, setEvidenceOpen] = useState<EvidenceEntry | null>(null);
   const [endingChoice, setEndingChoice] = useState<EndingId | null>(null);
   const [resetChoiceOpen, setResetChoiceOpen] = useState(false);
+  const [actBurst, setActBurst] = useState<{ actId: number; key: number } | null>(null);
+  const [endingBurst, setEndingBurst] = useState<{ id: EndingId; key: number } | null>(null);
 
   useEffect(() => {
     setSelectedId(progress.act);
   }, [progress.act]);
+
+  useEffect(() => {
+    if (!actBurst) return;
+    const timer = window.setTimeout(() => setActBurst(null), 1650);
+    return () => window.clearTimeout(timer);
+  }, [actBurst]);
+
+  useEffect(() => {
+    if (!endingBurst) return;
+    const timer = window.setTimeout(() => setEndingBurst(null), 1900);
+    return () => window.clearTimeout(timer);
+  }, [endingBurst]);
+
+  // Lock background scroll while the cinema stage is open.
+  useEffect(() => {
+    if (!playing) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [playing]);
 
   // Auto-play the intro of the current act if it has not been seen yet.
   useEffect(() => {
@@ -212,19 +369,10 @@ export default function Story() {
       const next = advanceAct();
       sfx('success');
       toast(`新档案已更新：第 ${next} 幕开放。`, 'success');
-      const nextAct = STORY_ACTS.find((a) => a.id === next);
-      if (nextAct) {
-        playSceneFx({
-          eyebrow: `ACT 0${next} · NEW RECORD`,
-          title: `${nextAct.numeral} · ${nextAct.title}`,
-          sub: nextAct.subtitle,
-          tone: 'act',
-          accent: '#a78bfa',
-          duration: 1300,
-        });
-      }
+      setActBurst({ actId: next, key: Date.now() });
+      sfx('warp');
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const nextDialogue = () => {
@@ -244,14 +392,7 @@ export default function Story() {
     chooseEnding(endingChoice);
     toast(`结局已写入档案：${chosen.title}。`, 'success');
     sfx('clue');
-    playSceneFx({
-      eyebrow: 'ENDING ARCHIVED · 结局已归档',
-      title: chosen.title,
-      sub: chosen.thesis,
-      tone: 'ending',
-      accent: chosen.color,
-      duration: 1600,
-    });
+    setEndingBurst({ id: endingChoice, key: Date.now() });
     setEndingChoice(null);
   };
 
@@ -262,13 +403,19 @@ export default function Story() {
     return 'current';
   };
 
+  const burstAct = actBurst ? STORY_ACTS.find((a) => a.id === actBurst.actId) : null;
+  const burstEnding = endingBurst ? ENDING_BY_ID[endingBurst.id] : null;
+
   return (
-    <div className="story-page">
-      <header className="story-header">
-        <div>
+    <div className="story-page story-v2">
+      <header
+        className="story-header"
+        style={{ '--story-art': `url("${artUrl(`story/act-${currentAct.id}.jpg`)}")` } as CSSProperties}
+      >
+        <div className="story-header-copy">
           <div className="eyebrow">MAIN ARCHIVE · 五幕主线</div>
           <h1>未完成的答案</h1>
-          <p>IDEA 研究所的异常不是孤立故障。六间实验室、三份互相矛盾的记录、三个重叠的现实，都在指向同一个空白的位置。</p>
+          <p>六间实验室的异常、三份对不上的记录、三个叠在一起的现实，最后都指向同一间从索引里消失的观测站。</p>
         </div>
         <div className="story-progress-summary">
           <span>主线进度</span>
@@ -311,8 +458,9 @@ export default function Story() {
         })}
       </nav>
 
-      {playing && playingAct && (
-        <DialogueStage act={playingAct} playing={playing} onNext={nextDialogue} onSkip={() => finishDialogue(true)} />
+      {playing && playingAct && createPortal(
+        <DialogueStage act={playingAct} playing={playing} onNext={nextDialogue} onSkip={() => finishDialogue(true)} />,
+        document.body,
       )}
 
       {!playing && isCurrent && (
@@ -387,13 +535,18 @@ export default function Story() {
                     <p>“如果一个系统已经知道所有已知答案，它是否还有必要继续研究？”</p>
                   </div>
                   <p className="ending-chooser-lead">
-                    你不需要直接回答“是”或“否”。下面三种方案描述的是研究所接下来怎样运行。它们各有代价，也都可以被回看和重新选择。
+                    下面三套方案说的是研究所接下来怎么运转。哪一套都不轻松，选完之后也都能回来改。
                   </p>
                   <div className="ending-grid">
                     {ENDINGS.map((e) => (
-                      <article key={e.id} className="ending-card panel" style={{ ['--ending-color' as string]: e.color }} data-testid={`ending-card-${e.id}`}>
+                      <article
+                        key={e.id}
+                        className="ending-card panel"
+                        style={{ '--ending-color': e.color, '--ending-art': `url("${artUrl('story/act-5.jpg')}")` } as CSSProperties}
+                        data-testid={`ending-card-${e.id}`}
+                      >
                         <div className="ending-card-top">
-                          <span className="ending-glyph">{{ coquestion: '问', blank: '白', archive: '档' }[e.id]}</span>
+                          <span className="ending-glyph">{ENDING_GLYPH[e.id]}</span>
                           <Badge tone={progress.endings.includes(e.id) ? 'success' : 'default'}>{progress.endings.includes(e.id) ? '已体验' : e.en}</Badge>
                         </div>
                         <h3>{e.title}</h3>
@@ -414,12 +567,17 @@ export default function Story() {
               )}
 
               {currentAct.id === 5 && endingDef && (
-                <div className="ending-result" style={{ ['--ending-color' as string]: endingDef.color }} data-testid="ending-result">
+                <div
+                  className="ending-result"
+                  style={{ '--ending-color': endingDef.color, '--ending-art': `url("${artUrl('story/act-5.jpg')}")` } as CSSProperties}
+                  data-testid="ending-result"
+                >
                   <div className="ending-result-head">
-                    <div className="ending-glyph">{{ coquestion: '问', blank: '白', archive: '档' }[endingDef.id]}</div>
+                    <div className="ending-glyph">{ENDING_GLYPH[endingDef.id]}</div>
                     <div>
                       <div className="eyebrow">结局已归档 · {endingDef.en}</div>
                       <h2>{endingDef.title}</h2>
+                      <p className="ending-plain">{endingDef.plain}</p>
                       <p>{endingDef.thesis}</p>
                     </div>
                   </div>
@@ -436,7 +594,7 @@ export default function Story() {
                     <button type="button" className="btn btn-ghost" onClick={() => setResetChoiceOpen(true)} data-testid="rechoose-ending">
                       <RotateCcw size={15} /> 重新抉择
                     </button>
-                    <span className="fine-print">已体验结局：{progress.endings.map((id) => ENDING_BY_ID[id].title).join('、')}（{progress.endings.length} / 3）。你可以回看其他方案，所有已体验的结局都会保留在档案中。</span>
+                    <span className="fine-print">已体验结局：{progress.endings.map((id) => ENDING_BY_ID[id].title).join('、')}（{progress.endings.length} / 3）。换一个方案不会抹掉之前看过的结局。</span>
                   </div>
                 </div>
               )}
@@ -446,9 +604,9 @@ export default function Story() {
               <div className="eyebrow">KEY PEOPLE</div>
               <h3>关键人物与系统</h3>
               <div className="cast-grid">
-                <div className="cast-card sp-idea"><span className="dlg-avatar">I</span><div><b>IDEA</b><p>研究所的中央智能系统。三年前为“问题零”而建：研究一个新问题如何产生。它知道所有已知答案，却不知道怎样问出一个真正的新问题。</p></div></div>
-                <div className="cast-card sp-lin"><span className="dlg-avatar">林</span><div><b>林栖</b><p>值班主管。对 IDEA 的“归档噪声”解释保持怀疑，坚持任何结论都要有可核对的证据；也是那个提醒你“做错可以重来”的人。</p></div></div>
-                <div className="cast-card sp-gu"><span className="dlg-avatar">顾</span><div><b>顾岚</b><p>第七观测站常驻观测员，第一个提交“系统不可解释事件”的人。为了不让任何一版自己替另外两版回答，她走进了 α、β、γ 三个现实。</p></div></div>
+                <div className="cast-card sp-idea"><span className="dlg-avatar">I</span><div><b>IDEA</b><p>研究所的中央系统。三年前为“问题零”而建，任务是弄清新问题怎么产生。它答得上所有已知问题，却算不出下一个真正的新问题会从哪来。</p></div></div>
+                <div className="cast-card sp-lin"><span className="dlg-avatar">林</span><div><b>林栖</b><p>值班主管。对“归档噪声”这个说法一直不买账，认定凡事得拿出能核对的证据。也是她提醒你，做错了可以重来。</p></div></div>
+                <div className="cast-card sp-gu"><span className="dlg-avatar">顾</span><div><b>顾岚</b><p>第七观测站观测员。第一个提交“系统不可解释事件”报告的人。为了不让任何一个自己替另外两个回答，她走进了 α、β、γ 三个现实。</p></div></div>
               </div>
             </section>
           </div>
@@ -462,11 +620,11 @@ export default function Story() {
                 </div>
                 <span className="count-pill">{progress.evidence.length} / {EVIDENCE_ENTRIES.length}</span>
               </div>
-              <p className="fine-print">调查报告、边栏资料与多结局文档都会自动归档在这里。点击查看全文。</p>
+              <p className="fine-print">调查记录、边栏资料和结局文档都会归到这里，点开能看全文。</p>
               {evidenceEntries.length === 0 ? (
                 <div className="lobby-empty">
                   <ScrollText size={22} />
-                  <p>还没有归档证据。去实验室完成关键实验，第一份档案就会出现在这里。</p>
+                  <p>还没有归档证据。去实验室做几个关键实验，第一份档案就会出现在这里。</p>
                 </div>
               ) : (
                 <div className="evidence-box-list">
@@ -483,14 +641,14 @@ export default function Story() {
                 </div>
               )}
               <div className="evidence-locked-note">
-                还有 {Math.max(0, EVIDENCE_ENTRIES.length - evidenceEntries.length)} 份档案散落在实验室的边角、高阶导数和故障场景里。
+                还有 {Math.max(0, EVIDENCE_ENTRIES.length - evidenceEntries.length)} 份档案散落在实验室的角落、高阶导数和别的参数里。
               </div>
             </section>
             <section className="panel story-tip">
               <Sparkles size={18} />
               <div>
-                <b>剧情如何推进？</b>
-                <p>不靠反复点击文本。每一幕的“研究任务”都要求你亲自完成真实实验或调查；完成后回到这里提交记录，才会进入下一幕。</p>
+                <b>主线怎么推进？</b>
+                <p>每一幕的“研究任务”都要你亲自动手做实验或查资料。做完回这里提交记录，结幕剧情会接着放完，然后进下一幕。</p>
               </div>
             </section>
           </aside>
@@ -534,6 +692,43 @@ export default function Story() {
             </section>
           )}
         </div>
+      )}
+
+      {actBurst && burstAct && createPortal(
+        <div
+          key={actBurst.key}
+          className="act-burst"
+          style={{ '--burst-art': `url("${artUrl(`story/act-${burstAct.id}.jpg`)}")` } as CSSProperties}
+          aria-hidden="true"
+        >
+          <div className="act-burst-bg" />
+          <div className="act-burst-copy">
+            <small>ACT {String(burstAct.id).padStart(2, '0')} · NEW RECORD</small>
+            <span>{burstAct.numeral}</span>
+            <b>{burstAct.title}</b>
+            <p>{burstAct.subtitle}</p>
+          </div>
+        </div>,
+        document.body,
+      )}
+
+      {endingBurst && burstEnding && createPortal(
+        <div
+          key={endingBurst.key}
+          className="ending-burst"
+          style={{ '--burst-color': burstEnding.color, '--burst-art': `url("${artUrl('story/act-5.jpg')}")` } as CSSProperties}
+          aria-hidden="true"
+        >
+          <div className="ending-burst-bg" />
+          <div className="ending-burst-glyph">{ENDING_GLYPH[burstEnding.id]}</div>
+          <div className="ending-burst-copy">
+            <small>ENDING ARCHIVED · 结局已归档</small>
+            <b>{burstEnding.title}</b>
+            <span>{burstEnding.en}</span>
+            <p>{burstEnding.plain}</p>
+          </div>
+        </div>,
+        document.body,
       )}
 
       <Modal

@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowRight,
   Binary,
   Blocks,
   BookOpenText,
@@ -28,22 +29,21 @@ import { levelInfo } from './core/story';
 import type { LabId, ThemeSetting } from './core/types';
 import { Modal } from './components/Modal';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import SceneFX from './components/SceneFX';
 import GuideBuddy from './components/GuideBuddy';
-import { playSceneFx, sceneFxForPath } from './core/scenefx';
-
-const Lobby = lazy(() => import('./pages/Lobby'));
-const Story = lazy(() => import('./pages/Story'));
-const Profile = lazy(() => import('./pages/Profile'));
-const Gallery = lazy(() => import('./pages/Gallery'));
-const PlayPage = lazy(() => import('./pages/PlayPage'));
-const Admin = lazy(() => import('./pages/Admin'));
-const MathLab = lazy(() => import('./pages/MathLab'));
-const DataLab = lazy(() => import('./pages/DataLab'));
-const NetworkLab = lazy(() => import('./pages/NetworkLab'));
-const CognitiveLab = lazy(() => import('./pages/CognitiveLab'));
-const RealityLab = lazy(() => import('./pages/RealityLab'));
-const Workshop = lazy(() => import('./pages/Workshop'));
+import InstituteField from './components/InstituteField';
+import { navigateWithGate, setGateNavigator } from './core/cinematic';
+import Lobby from './pages/Lobby';
+import Story from './pages/Story';
+import Profile from './pages/Profile';
+import Gallery from './pages/Gallery';
+import PlayPage from './pages/PlayPage';
+import Admin from './pages/Admin';
+import MathLab from './pages/MathLab';
+import DataLab from './pages/DataLab';
+import NetworkLab from './pages/NetworkLab';
+import CognitiveLab from './pages/CognitiveLab';
+import RealityLab from './pages/RealityLab';
+import Workshop from './pages/Workshop';
 
 const LAB_ICONS: Record<LabId, typeof Sigma> = {
   math: Sigma,
@@ -279,119 +279,157 @@ function Onboarding() {
       dismissible={false}
       size="md"
       testId="onboarding-modal"
-      eyebrow={step === 0 ? 'NEW RESEARCHER ACCESS' : 'ACCESS GRANTED'}
     >
-      {step === 0 ? (
-        <div className="onboarding">
-          <div className="onboarding-orb" aria-hidden="true">
-            <span className="orb-core" />
-            <span className="orb-ring ring-a" />
-            <span className="orb-ring ring-b" />
+      <div className="onboarding onboarding-v2">
+        <div className="invite-visual" aria-hidden="true" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}art/atrium.jpg)` }}>
+          <div className="invite-aperture">
+            <span className="invite-ring ring-1" />
+            <span className="invite-ring ring-2" />
+            <span className="invite-ring ring-3" />
+            <span className="invite-core" />
           </div>
-          <h2 className="onboarding-title">欢迎来到脑洞研究所</h2>
-          <p className="onboarding-lead">
-            这里是一间可以随便玩的研究所：六间实验室、一个能走进去的平行世界，还有一台能自己拼实验的工坊。不用懂技术，也不用按顺序来。
-          </p>
-          <div className="onboarding-perks" aria-label="在这里你可以">
-            <span><Check size={13} /> 六间实验室全开</span>
-            <span><Check size={13} /> 不会点有助手</span>
-            <span><Check size={13} /> 做错随时重来</span>
+          <div className="invite-transmission">
+            <i />
+            <span>UNFINISHED PROTOCOL · SIGNAL 07</span>
           </div>
-          <label className="field">
-            <span>给自己起个名字</span>
-            <input
-              className="input input-lg"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="随便写一个，留空也行"
-              maxLength={16}
-              autoFocus
-              data-testid="onboarding-name"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') submit();
-              }}
-            />
-            <small className="field-help">不用写真名，之后在「研究员档案」里随时能改。</small>
-          </label>
-          <div className="field">
-            <span>界面主题</span>
-            <div className="segmented theme-segment" role="radiogroup" aria-label="界面主题">
-              {(
-                [
-                  ['system', '跟随系统', Monitor],
-                  ['light', '浅色', Sun],
-                  ['dark', '深色', Moon],
-                ] as const
-              ).map(([id, label, Icon]) => (
-                <button key={id} type="button" role="radio" aria-checked={theme === id} className={theme === id ? 'active' : ''} onClick={() => setTheme(id)}>
-                  <Icon size={15} /> {label}
-                </button>
-              ))}
+        </div>
+
+        {step === 0 ? (
+          <div className="invite-card">
+            <div className="eyebrow">IDEA RESEARCH INSTITUTE · 未署名邀请</div>
+            <h2 className="onboarding-title">
+              今晚，<span>门没锁。</span>
+            </h2>
+            <p className="onboarding-lead">
+              三年前，IDEA 研究所只剩下一张没填完的登记表。今晚它把所有灯都打开了。六间实验室、一个能走进去的观测站、一台能把想法搭成实验的工坊，你想先进哪间都行。
+            </p>
+            <label className="field">
+              <span>研究员代号</span>
+              <input
+                className="input input-lg"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="写一个代号。留空也行，IDEA 会替你记着。"
+                maxLength={16}
+                autoFocus
+                data-testid="onboarding-name"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') submit();
+                }}
+              />
+              <small className="field-help">不用写真名，之后在「研究员档案」里随时能改。</small>
+            </label>
+            <div className="field">
+              <span>界面主题</span>
+              <div className="segmented theme-segment" role="radiogroup" aria-label="界面主题">
+                {(
+                  [
+                    ['system', '跟随系统', Monitor],
+                    ['light', '浅色', Sun],
+                    ['dark', '深色', Moon],
+                  ] as const
+                ).map(([id, label, Icon]) => (
+                  <button key={id} type="button" role="radio" aria-checked={theme === id} className={theme === id ? 'active' : ''} onClick={() => setTheme(id)}>
+                    <Icon size={15} /> {label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={submit} data-testid="onboarding-submit">
-            进入研究所
-          </button>
-          <p className="onboarding-note">点一下就能开始，不需要邮箱或手机号。进度会自动保存在当前浏览器。</p>
-        </div>
-      ) : (
-        <div className="onboarding onboarding-done">
-          <div className="onboarding-orb small" aria-hidden="true">
-            <span className="orb-core" />
-          </div>
-          <div className="eyebrow">IDEA · 第一幕</div>
-          <h2 className="onboarding-title">欢迎，{state.profile.name || '研究员'}</h2>
-          <p className="onboarding-lead">
-            你已经进来了。六间实验室全部开着，没有等级门槛，也不会扣分。不知道点哪里，就找页面右上角的「不会点？」按钮（手机上叫「帮我」），它会一步一步告诉你。
-          </p>
-          <div className="onboarding-paths">
-            <button
-              type="button"
-              className="path-card"
-              onClick={() => {
-                leaveTo('/lab/math?tab=function');
-              }}
-              data-testid="onboarding-math"
-            >
-              <strong>先玩 1 分钟</strong>
-              <span>去数学实验室，点一下按钮就画出一条曲线。</span>
+            <button type="button" className="btn btn-primary btn-lg btn-block onboarding-enter" onClick={submit} data-testid="onboarding-submit">
+              接入 IDEA <ArrowRight size={18} />
             </button>
-            <button
-              type="button"
-              className="path-card"
-              onClick={() => {
-                leaveTo('/story');
-              }}
-              data-testid="onboarding-story"
-            >
-              <strong>先听故事</strong>
-              <span>打开主线档案，认识 IDEA、林栖和那张奇怪的打印纸。</span>
-            </button>
+            <p className="onboarding-note">不用邮箱或手机号，进度只存在这台设备上。找不到路时，点右上角的「引路」。</p>
           </div>
-          <button type="button" className="btn btn-primary btn-block" onClick={() => leaveTo('/')} data-testid="onboarding-lobby">
-            先随便看看（进大厅）
-          </button>
-          <p className="onboarding-note">页面右上角的「不会点？」（手机上叫「帮我」）随时可以问；所有选择以后都能改，也可以回看。</p>
-        </div>
-      )}
+        ) : (
+          <div className="invite-card invite-granted">
+            <div className="eyebrow">ACCESS GRANTED · 接入完成</div>
+            <h2 className="onboarding-title">
+              进来吧，<span>{state.profile.name || '研究员'}</span>。
+            </h2>
+            <p className="onboarding-lead">
+              六间实验室的灯都亮着，没有等级门槛，也不考勤。你可以直接进大厅，或者从下面挑一件顺手的先做。
+            </p>
+            <button type="button" className="btn btn-primary btn-lg btn-block onboarding-enter" onClick={() => leaveTo('/')} data-testid="onboarding-lobby">
+              进大厅 <ArrowRight size={18} />
+            </button>
+            <div className="onboarding-paths">
+              <button
+                type="button"
+                className="path-card"
+                onClick={() => {
+                  leaveTo('/lab/math?tab=function');
+                }}
+                data-testid="onboarding-math"
+              >
+                <span className="path-index">01</span>
+                <strong>先画一条曲线</strong>
+                <span>进数学实验室，什么都不用改，点一下「记录本次观察」就行。</span>
+                <ArrowRight size={16} />
+              </button>
+              <button
+                type="button"
+                className="path-card"
+                onClick={() => {
+                  leaveTo('/story');
+                }}
+                data-testid="onboarding-story"
+              >
+                <span className="path-index">02</span>
+                <strong>先看一段记录</strong>
+                <span>打开主线档案，听 IDEA 和林栖说起那张凌晨两点十七的打印纸。</span>
+                <ArrowRight size={16} />
+              </button>
+            </div>
+            <p className="onboarding-note">右上角的「引路」随时能打开。选错了、做错了，都能重来。</p>
+          </div>
+        )}
+      </div>
     </Modal>
   );
 }
 
 function AppShell() {
-  const { state, updateProfile } = useGame();
+  const { state } = useGame();
   const location = useLocation();
+  const navigate = useNavigate();
   const firstPathRef = useRef(true);
+  const [reduceMotion, setReduceMotion] = useState(false);
 
-  // Titanfall-style dive card between rooms / labs. Non-blocking and skipped for reduced motion.
   useEffect(() => {
+    setGateNavigator(navigate);
+  }, [navigate]);
+
+  // Every internal link goes through the iris gate: a circular View Transition opens from the
+  // clicked point while the living institute canvas swings and warps toward the destination.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const target = e.target as Element | null;
+      const anchor = target && typeof target.closest === 'function' ? target.closest('a') : null;
+      if (!anchor) return;
+      if (anchor.target && anchor.target !== '_self') return;
+      if (anchor.hasAttribute('download')) return;
+      const href = anchor.getAttribute('href') || '';
+      if (!href.startsWith('#/')) return;
+      const to = href.slice(1) || '/';
+      e.preventDefault();
+      e.stopPropagation();
+      navigateWithGate(navigate, to, { x: e.clientX, y: e.clientY });
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [navigate]);
+
+  // Route telemetry: CSS scopes the lobby / lab / story looks, and each room change has a
+  // deep synthesized whoosh timed with the gate transition.
+  useEffect(() => {
+    const p = location.pathname;
+    const route = p === '/' ? 'lobby' : p.startsWith('/story') ? 'story' : p.startsWith('/lab/') ? 'lab' : 'page';
+    document.documentElement.dataset.route = route;
     if (firstPathRef.current) {
       firstPathRef.current = false;
       return;
     }
-    const fx = sceneFxForPath(location.pathname);
-    if (!fx) return;
-    playSceneFx(fx);
     if (document.documentElement.dataset.reduceMotion !== 'true') sfx('warp');
   }, [location.pathname]);
 
@@ -402,7 +440,7 @@ function AppShell() {
       const resolved = state.profile.theme === 'system' ? (mq.matches ? 'dark' : 'light') : state.profile.theme;
       document.documentElement.dataset.theme = resolved;
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#07090d' : '#f5f5f7');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#05070b' : '#f3f1ec');
     };
     apply();
     if (state.profile.theme !== 'system') return;
@@ -414,7 +452,9 @@ function AppShell() {
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const apply = () => {
-      document.documentElement.dataset.reduceMotion = state.profile.reduceMotion || mq.matches ? 'true' : 'false';
+      const reduced = state.profile.reduceMotion || mq.matches;
+      setReduceMotion(reduced);
+      document.documentElement.dataset.reduceMotion = reduced ? 'true' : 'false';
     };
     apply();
     mq.addEventListener('change', apply);
@@ -454,39 +494,31 @@ function AppShell() {
 
   return (
     <div className="app-shell">
+      <InstituteField reduceMotion={reduceMotion} />
       <Sidebar />
       <div className="main-col">
         <Topbar />
         <main className="page" id="main-content">
-          <Suspense
-            fallback={
-              <div className="page-loader">
-                <LoaderCircle className="spin" size={22} /> 正在接入实验室…
-              </div>
-            }
-          >
-            <div key={location.pathname} className={`route-view ${isReality ? 'route-reality' : ''}`}>
-              <Routes>
-                <Route path="/" element={<Lobby />} />
-                <Route path="/story" element={<Story />} />
-                <Route path="/gallery" element={<Gallery />} />
-                <Route path="/play" element={<PlayPage />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/admin" element={<Admin />} />
-                <Route path="/lab/math" element={<MathLab />} />
-                <Route path="/lab/data" element={<DataLab />} />
-                <Route path="/lab/network" element={<NetworkLab />} />
-                <Route path="/lab/cognition" element={<CognitiveLab />} />
-                <Route path="/lab/reality" element={<RealityLab />} />
-                <Route path="/lab/workshop" element={<Workshop />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </div>
-          </Suspense>
+          <div key={location.pathname} className={`route-view ${isReality ? 'route-reality' : ''}`}>
+            <Routes>
+              <Route path="/" element={<Lobby />} />
+              <Route path="/story" element={<Story />} />
+              <Route path="/gallery" element={<Gallery />} />
+              <Route path="/play" element={<PlayPage />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/admin" element={<Admin />} />
+              <Route path="/lab/math" element={<MathLab />} />
+              <Route path="/lab/data" element={<DataLab />} />
+              <Route path="/lab/network" element={<NetworkLab />} />
+              <Route path="/lab/cognition" element={<CognitiveLab />} />
+              <Route path="/lab/reality" element={<RealityLab />} />
+              <Route path="/lab/workshop" element={<Workshop />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </div>
         </main>
         {!isAdmin && <MobileNav />}
       </div>
-      <SceneFX />
       <ToastHost />
       <Onboarding />
     </div>

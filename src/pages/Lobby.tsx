@@ -1,11 +1,10 @@
-import { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo, type CSSProperties, type MouseEvent as ReactMouseEvent } from 'react';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Binary,
   Blocks,
   BookOpenText,
-  Bot,
   BrainCircuit,
   Check,
   CheckCircle2,
@@ -25,6 +24,7 @@ import { useGame } from '../core/store';
 import type { LabId } from '../core/types';
 import { formatDateTime, timeAgo } from '../core/format';
 import { nextGuideStep } from '../core/guide';
+import { gateNavigate } from '../core/cinematic';
 import { ProgressBar } from '../components/ui';
 
 const LAB_ICONS: Record<LabId, typeof Sigma> = {
@@ -36,29 +36,43 @@ const LAB_ICONS: Record<LabId, typeof Sigma> = {
   workshop: Blocks,
 };
 
+/** Six gates placed around the IDEA core, starting at the top and going clockwise. */
+const ORBIT_POSITIONS = [
+  { x: 50, y: 14 },
+  { x: 86, y: 33 },
+  { x: 86, y: 67 },
+  { x: 50, y: 85 },
+  { x: 14, y: 67 },
+  { x: 14, y: 33 },
+];
+
 function ideaLine(act: number, ending: keyof typeof ENDING_BY_ID | null): string {
   if (ending) return ENDING_BY_ID[ending].lobbyLine;
   switch (act) {
     case 1:
-      return '访问已开放。建议从一次函数观察开始；如果你更想去别处，也完全可以。';
+      return '灯都开着，你随便走。想先看曲线也行，想先去看看那台总在半夜响的打印机也行。';
     case 2:
-      return '三条异常记录正在等待比对。数学、数据与网络各自保留了一部分答案。';
+      return '三份记录都放在你面前了。你愿意先信哪一份，我都记着。';
     case 3:
-      return '证据不会替你选择解释，但会限制你能承担的解释。';
+      return '话得一句一句说清楚，不然我们只会听见自己想听的那部分。';
     case 4:
-      return '第七观测站未写入现实索引。请记住：顾岚不是故障。';
+      return '第七观测站不在对外名录里。顾岚也不是故障。';
     default:
-      return '我的问题还在等待。你不需要给出标准答案，只需要决定如何继续提问。';
+      return '问题我留在这里。你打算怎么继续问，我听你的。';
   }
 }
 
 function roomTone(act: number): string {
-  return ['#5b8def', '#f5a524', '#30c27a', '#f472b6', '#a78bfa'][Math.max(0, Math.min(4, act - 1))];
+  return ['#78b7ff', '#f5a524', '#35d0a2', '#f472b6', '#b49bff'][Math.max(0, Math.min(4, act - 1))];
+}
+
+function gatePoint(event: ReactMouseEvent<HTMLElement>): { x: number; y: number } {
+  const rect = event.currentTarget.getBoundingClientRect();
+  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
 }
 
 export default function Lobby() {
   const { state } = useGame();
-  const navigate = useNavigate();
   const act = STORY_ACTS.find((a) => a.id === state.progress.act) ?? STORY_ACTS[0];
   const level = levelInfo(state.progress.xp);
   const ending = state.progress.ending;
@@ -77,34 +91,63 @@ export default function Lobby() {
     .reverse();
   const name = state.profile.name || '新研究员';
   const guide = useMemo(() => nextGuideStep(state), [state]);
+  const protocol = ending === 'archive' ? '已关闭' : ending === 'blank' ? '已暂停' : '运行中';
+  const storyLabel = ending ? '回看主线与结局' : state.progress.introSeen >= act.id ? '继续主线调查' : `进入${act.numeral} · ${act.title}`;
 
   return (
-    <div className="lobby">
-      <section className="lobby-hero panel">
+    <div className="lobby lobby-v2">
+      <section className="lobby-hero lobby-hero-v2">
         <div className="lobby-hero-copy">
-          <div className="eyebrow"><span className="live-dot" /> IDEA RESEARCH INSTITUTE · 公开研究员权限</div>
-          <h1>
-            欢迎回来，<span className="hero-name">{name}</span>
+          <div className="eyebrow hero-eyebrow">
+            <span className="live-dot" /> IDEA RESEARCH INSTITUTE <span className="hero-slash">/</span> 第七观测站 · 公开权限
+          </div>
+          <h1 className="hero-title">
+            <span className="hero-title-en">IDEA LAB</span>
+            <span className="hero-title-cn">脑洞研究所</span>
           </h1>
-          <p className="lobby-tagline">如果一个看似荒诞的问题值得认真研究，那么它就值得拥有一间实验室。</p>
-          <div className="idea-quote">
+          <p className="hero-question">
+            如果一个系统已经知道所有已知答案，<br />
+            <em>它还有必要继续研究吗？</em>
+          </p>
+
+          <div className="idea-quote idea-transmission">
             <span className="idea-badge">IDEA</span>
-            <p>{ideaLine(state.progress.act, ending)}</p>
+            <div className="idea-transmission-body">
+              <div className="idea-transmission-meta">
+                <span className="idea-wave" aria-hidden="true">
+                  <i /><i /><i /><i /><i /><i /><i />
+                </span>
+                <b>IDEA · 实时信号</b>
+                <small>TO: {name} · 未完成协议 {protocol}</small>
+              </div>
+              <p>{ideaLine(state.progress.act, ending)}</p>
+            </div>
           </div>
+
           <div className="lobby-cta">
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate('/story')} data-testid="lobby-story-cta">
-              <BookOpenText size={18} /> {ending ? '回看主线与结局' : state.progress.introSeen >= act.id ? '继续主线调查' : `进入${act.numeral} · ${act.title}`}
+            <button
+              type="button"
+              className="btn btn-primary btn-lg hero-cta-main"
+              onClick={(e) => gateNavigate('/story', gatePoint(e))}
+              data-testid="lobby-story-cta"
+            >
+              <BookOpenText size={18} /> {storyLabel} <ArrowRight size={18} />
             </button>
-            <button type="button" className="btn btn-ghost btn-lg" onClick={() => document.getElementById('labs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
-              <Compass size={18} /> 探索六间实验室
+            <button
+              type="button"
+              className="btn btn-ghost btn-lg"
+              onClick={() => document.getElementById('labs')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              <Compass size={17} /> 六间实验室 <span className="cta-orbit-dot">6</span>
             </button>
           </div>
-          <div className="lobby-stats">
+
+          <div className="lobby-stats hero-telemetry">
             <div>
-              <span>研究等级</span>
-              <b>Lv.{level.level} · {level.title}</b>
+              <span>研究员</span>
+              <b>{name}</b>
+              <small>Lv.{level.level} · {level.title}</small>
               <ProgressBar value={level.progress} color="var(--accent)" label="研究等级进度" />
-              <small>{level.next ? `距下一等级还需 ${level.toNext} 研究经验` : '已达最高研究等级'}</small>
             </div>
             <div>
               <span>已记录实验</span>
@@ -119,36 +162,86 @@ export default function Lobby() {
             <div>
               <span>已探索实验室</span>
               <b>{state.progress.labsVisited.length}<small> / 6</small></b>
-              <small>{state.progress.endings.length > 0 ? `已体验 ${state.progress.endings.length} / 3 种结局` : '所有实验室始终开放'}</small>
+              <small>{state.progress.endings.length > 0 ? `已体验 ${state.progress.endings.length} / 3 种结局` : '全部开放 · 无等级门槛'}</small>
             </div>
           </div>
         </div>
-        <div className="lobby-hero-visual" aria-hidden="true">
-          <div className="idea-orb">
-            <span className="orb-core" />
-            <span className="orb-ring ring-a" />
-            <span className="orb-ring ring-b" />
-            <span className="orb-ring ring-c" />
-            <span className="orb-pulse" />
+
+        <div className="lobby-hero-visual hero-orbit">
+          <div className="orbit-stage">
+            <div className="orbit-disc" aria-hidden="true">
+              <span className="orbit-line l1" />
+              <span className="orbit-line l2" />
+              <span className="orbit-line l3" />
+              <span className="orbit-ticks" />
+              <span className="orbit-sweep" />
+            </div>
+
+            <Link
+              to="/story"
+              className="orbit-core"
+              aria-label={`打开主线档案：${endingDef ? `结局 ${endingDef.title}` : `${act.numeral} · ${act.title}`}`}
+            >
+              <span className="orbit-core-halo" aria-hidden="true" />
+              <span className="orbit-core-kicker">IDEA · {ending ? 'ARCHIVED' : 'ONLINE'}</span>
+              <b>{endingDef ? { coquestion: '问', blank: '白', archive: '档' }[endingDef.id] : act.numeral}</b>
+              <span className="orbit-core-title">{endingDef ? endingDef.title : act.title}</span>
+              <small>{endingDef ? '结局已归档 · 点击回看' : '点击继续主线'}</small>
+            </Link>
+
+            {LABS.map((lab, i) => {
+              const Icon = LAB_ICONS[lab.id];
+              const visited = state.progress.labsVisited.includes(lab.id);
+              const pos = ORBIT_POSITIONS[i];
+              const style = {
+                left: `${pos.x}%`,
+                top: `${pos.y}%`,
+                '--lab-color': lab.accent,
+                '--lab-soft': lab.accentSoft,
+              } as CSSProperties;
+              return (
+                <Link
+                  key={lab.id}
+                  to={lab.route}
+                  className={`orbit-gate ${visited ? 'visited' : ''}`}
+                  style={style}
+                  data-testid={`orbit-gate-${lab.id}`}
+                >
+                  <span className="orbit-gate-node">
+                    <Icon size={20} />
+                    <em>{lab.number}</em>
+                  </span>
+                  <span className="orbit-gate-label">
+                    <b>{lab.name}</b>
+                    <small>{lab.tagline}</small>
+                  </span>
+                </Link>
+              );
+            })}
           </div>
-          <div className="orb-caption">
-            <span>IDEA · CENTRAL RESEARCH SYSTEM</span>
-            <b>在线 · 未完成协议{ending === 'archive' ? '已关闭' : ending === 'blank' ? '已暂停' : '运行中'}</b>
-          </div>
+          <p className="orbit-hint">
+            <span className="live-dot" /> 六间实验室全部开放 · 选一扇门，直接进入
+          </p>
         </div>
       </section>
 
-      <section className="lobby-guide panel" data-testid="lobby-guide">
-        <div className="lobby-guide-mark" aria-hidden="true">
-          <Bot size={23} />
+      <section className="lobby-guide lobby-next" data-testid="lobby-guide">
+        <div className="lobby-next-rail" aria-hidden="true">
+          <span>NEXT</span>
+          <i />
         </div>
         <div className="lobby-guide-copy">
-          <div className="eyebrow">不知道从哪开始？ · {guide.badge}</div>
+          <div className="eyebrow">{guide.badge}</div>
           <h2>{guide.title}</h2>
           <p>{guide.plain[0]}</p>
         </div>
         <div className="lobby-guide-actions">
-          <button type="button" className="btn btn-primary btn-lg" onClick={() => navigate(guide.to)} data-testid="lobby-guide-go">
+          <button
+            type="button"
+            className="btn btn-primary btn-lg"
+            onClick={(e) => gateNavigate(guide.to, gatePoint(e))}
+            data-testid="lobby-guide-go"
+          >
             {guide.actionLabel} <ArrowRight size={17} />
           </button>
           <button
@@ -157,12 +250,13 @@ export default function Lobby() {
             onClick={() => window.dispatchEvent(new Event('idea-open-guide'))}
             data-testid="lobby-guide-open"
           >
-            <Bot size={14} /> 一步一步教我
+            <Compass size={14} /> 打开引路
           </button>
         </div>
       </section>
 
-      <section className="lobby-current panel" style={{ ['--act-color' as string]: endingDef?.color ?? roomTone(act.id) }}>
+      <section className="lobby-current lobby-saga panel" style={{ ['--act-color' as string]: endingDef?.color ?? roomTone(act.id) }}>
+        <span className="saga-ghost-num" aria-hidden="true">{endingDef ? { coquestion: '问', blank: '白', archive: '档' }[endingDef.id] : act.numeral}</span>
         <div className="lobby-current-head">
           <div>
             <div className="eyebrow">MAIN ARCHIVE · {act.numeral}</div>
@@ -194,7 +288,7 @@ export default function Lobby() {
                   <span>{o.label}</span>
                   {o.progress && <em>{o.progress}</em>}
                   {o.route && !o.done && (
-                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate(o.route!)}>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={(e) => gateNavigate(o.route!, gatePoint(e))}>
                       前往 <ArrowRight size={13} />
                     </button>
                   )}
@@ -207,7 +301,7 @@ export default function Lobby() {
             <Sparkles size={20} />
             <div>
               <b>第五幕 · 新的问题</b>
-              <p>问题零等待着一个决定。打开主线档案，听完 IDEA 的提问，然后选择研究所接下来的运行方式。</p>
+              <p>问题零还空着。打开主线档案，听 IDEA 把那个问题问完，再决定研究所接下来怎么运行。</p>
             </div>
             <Link to="/story" className="btn btn-primary btn-sm">做出选择</Link>
           </div>
@@ -217,9 +311,9 @@ export default function Lobby() {
       <section id="labs" className="lobby-labs">
         <div className="section-heading">
           <div>
-            <div className="eyebrow">SIX OPEN LABORATORIES</div>
-            <h2>六大实验室</h2>
-            <p>全部开放。没有等级门槛，不需要按顺序完成；每间实验室都有自己的实验、观察记录与边栏档案。</p>
+            <div className="eyebrow">SIX CHAMBERS · OPEN ORBIT</div>
+            <h2>六间实验室</h2>
+            <p>全部开放，没有等级门槛，也不用按顺序做完。每一间都能自己上手，做过的实验会留在日志里。</p>
           </div>
           <span className="open-stamp"><Check size={14} /> 6 / 6 开放中</span>
         </div>
@@ -235,6 +329,7 @@ export default function Lobby() {
                 style={{ ['--lab-color' as string]: lab.accent, ['--lab-soft' as string]: lab.accentSoft }}
                 data-testid={`lab-card-${lab.id}`}
               >
+                <span className="lab-card-ghost" aria-hidden="true">{lab.number}</span>
                 <div className="lab-card-top">
                   <span className="lab-card-num">{lab.number}</span>
                   <span className="lab-card-icon"><Icon size={22} /></span>
@@ -248,7 +343,7 @@ export default function Lobby() {
                   {lab.features.slice(0, 4).map((f) => <span key={f}>{f}</span>)}
                 </div>
                 <div className="lab-card-foot">
-                  <span>进入实验室</span>
+                  <span>推门进入</span>
                   <ArrowRight size={17} />
                 </div>
               </Link>
@@ -269,7 +364,7 @@ export default function Lobby() {
           {recentLogs.length === 0 ? (
             <div className="lobby-empty">
               <FlaskConical size={22} />
-              <p>还没有实验记录。进入任意一间实验室，调整参数并点击“记录本次观察”，这里就会出现你的第一条日志。</p>
+              <p>还没有实验记录。去任意一间实验室，调个参数，点「记录本次观察」，第一条日志就会出现在这里。</p>
             </div>
           ) : (
             <div className="lobby-log-list">
@@ -296,7 +391,7 @@ export default function Lobby() {
           {recentEvidence.length === 0 ? (
             <div className="lobby-empty">
               <ScrollText size={22} />
-              <p>六间实验室里藏着调查档案与边栏资料。完成关键实验或达成特殊观察，它们会自动归档到这里。</p>
+              <p>还没有归档。六间实验室的角落里散着一些调查档案和边栏资料，做完关键实验或者达成特殊观察，它们会自己归到这里。</p>
             </div>
           ) : (
             <div className="lobby-evidence-list">

@@ -63,6 +63,34 @@ class AudioBus {
     osc.stop(now + duration + 0.03);
   }
 
+  private noise(duration: number, gain: number, startFreq: number, endFreq: number, q = 1.2, delay = 0) {
+    if (!this.ctx || !this.master || !this.enabled) return;
+    const now = this.ctx.currentTime + delay;
+    const len = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
+    const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i += 1) {
+      const env = 1 - i / len;
+      data[i] = (Math.random() * 2 - 1) * env * env;
+    }
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(Math.max(40, startFreq), now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + duration);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), now + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    source.connect(filter);
+    filter.connect(g);
+    g.connect(this.master);
+    source.start(now);
+    source.stop(now + duration + 0.04);
+  }
+
   sfx(kind: SfxKind) {
     if (!this.enabled) return;
     if (!this.ctx) this.unlock();
@@ -91,16 +119,20 @@ class AudioBus {
         this.tone(147, 0.2, 'sine', 0.045, 0.1, 120);
         break;
       case 'phase':
-        this.tone(330, 0.2, 'sine', 0.055, 0, 660);
-        this.tone(495, 0.22, 'sine', 0.03, 0.06, 990);
+        this.tone(72, 0.26, 'sine', 0.06, 0, 38);
+        this.tone(330, 0.18, 'sine', 0.05, 0, 760);
+        this.noise(0.26, 0.036, 2600, 300, 1.5);
+        this.tone(990, 0.16, 'triangle', 0.026, 0.05, 480);
         break;
       case 'start':
         this.tone(392, 0.12, 'sine', 0.045);
         this.tone(523.25, 0.16, 'sine', 0.045, 0.08);
         break;
       case 'warp':
-        this.tone(150, 0.3, 'sine', 0.03, 0, 620);
-        this.tone(900, 0.16, 'triangle', 0.016, 0.05, 1300);
+        this.tone(92, 0.48, 'sine', 0.055, 0, 34);
+        this.tone(170, 0.28, 'triangle', 0.022, 0.02, 760);
+        this.noise(0.5, 0.03, 160, 1800, 0.7, 0.02);
+        this.tone(920, 0.2, 'sine', 0.018, 0.08, 1380);
         break;
     }
   }

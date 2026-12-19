@@ -335,6 +335,7 @@ export function LabFrame({
       <header className="lab-hero">
         <div className="lab-hero-mark" aria-hidden="true">
           <span>{meta.number}</span>
+          <small>CHAMBER / {meta.number}</small>
         </div>
         <div className="lab-hero-text">
           <div className="eyebrow">{meta.en}</div>
@@ -343,7 +344,7 @@ export function LabFrame({
           <p className="lab-desc">{meta.description}</p>
           <p className="lab-plain">
             <Sparkles size={14} />
-            <span><b>说人话：</b>{meta.plain}</span>
+            <span><b>一句话：</b>{meta.plain}</span>
           </p>
         </div>
         <div className="lab-hero-actions">

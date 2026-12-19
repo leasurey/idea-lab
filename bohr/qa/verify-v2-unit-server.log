@@ -1,0 +1,54 @@
+﻿=== npm.cmd test (unit) ===
+
+> idea-lab@1.0.0 test
+> vitest run
+
+
+ RUN  v3.2.7 E:/gameme
+
+ ✓ tests/math.test.ts (8 tests) 36ms
+ ✓ tests/creator.test.ts (8 tests) 82ms
+ ✓ tests/storage-share.test.ts (10 tests) 34ms
+ ✓ tests/story.test.ts (10 tests) 28ms
+ ✓ tests/network.test.ts (6 tests) 25ms
+ ✓ tests/reality-phase.test.ts (4 tests) 19ms
+ ✓ tests/data.test.ts (6 tests) 18ms
+ ✓ tests/guide.test.ts (6 tests) 16ms
+ ✓ tests/reality-light.test.ts (4 tests) 14ms
+
+ Test Files  9 passed (9)
+      Tests  62 passed (62)
+   Start at  05:24:30
+   Duration  5.54s (transform 3.13s, setup 0ms, collect 3.94s, tests 271ms, environment 3ms, prepare 2.17s)
+
+
+EXIT=0
+=== npm.cmd run test:server ===
+
+> idea-lab@1.0.0 test:server
+> node server/server.test.mjs
+
+✔ health check and static frontend serving (264.0645ms)
+✔ malformed JSON and invalid experiments are rejected (136.333ms)
+✔ publish, read, list, update with creator token, and delete (45.9281ms)
+✔ favorites are idempotent per visitor and run counter increments (34.1651ms)
+✔ reports auto-hide at three distinct reporters; admin can review, restore, and remove (82.1183ms)
+✔ admin endpoints are safely disabled without a configured token (5.777ms)
+✔ creator edit token is required and never exposed by public/admin reads (10.9303ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 639.4248
+
+EXIT=0
+=== npm.cmd run typecheck ===
+
+> idea-lab@1.0.0 typecheck
+> tsc --noEmit
+
+
+EXIT=0

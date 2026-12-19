@@ -134,7 +134,22 @@ export async function doRealitySolution(page: Page): Promise<void> {
   await walkTo(page, { x: 6.0, y: 3.5 });
   await walkTo(page, { x: 4.5, y: 3.5 });
   await walkTo(page, { x: 4.5, y: 8.4 });
-  await walkTo(page, { x: 14.2, y: 8.5 });
+  // Phase slalom: entry (10,8) in γ, down to the safe lower cell (11,9). γ seals (12,9) ahead;
+  // Shift to β, step right to (12,9) and up to (12,8). β seals (13,8) and (13,9);
+  // jump back to γ and walk out through (13,8) into the chamber.
+  await walkTo(page, { x: 10.35, y: 8.5 });
+  await walkTo(page, { x: 10.35, y: 9.5 });
+  await walkTo(page, { x: 11.5, y: 9.5 });
+  await expect(stateEl).toHaveAttribute('data-reality', 'gamma');
+  await expect(page.getByTestId('reality-gate-hint')).toBeVisible();
+  await page.keyboard.press('Shift');
+  await expect(stateEl).toHaveAttribute('data-reality', 'beta');
+  await walkTo(page, { x: 12.5, y: 9.5 });
+  await walkTo(page, { x: 12.5, y: 8.5 });
+  await page.getByTestId('reality-jump').click();
+  await expect(stateEl).toHaveAttribute('data-reality', 'gamma');
+  await walkTo(page, { x: 13.5, y: 8.5 });
+  await walkTo(page, { x: 14.2, y: 8.6 });
   await expect(stateEl).toHaveAttribute('data-room', '核心终端室');
   await expect(stateEl).toHaveAttribute('data-nearby', 'terminal');
   await page.getByTestId('reality-interact').click();

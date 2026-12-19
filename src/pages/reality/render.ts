@@ -1,6 +1,7 @@
 import {
   COLS,
   Hotspot,
+  PHASE_GATES,
   ROWS,
   RealityId,
   ROOMS,
@@ -400,6 +401,113 @@ function drawBarrier(ctx: CanvasRenderingContext2D, x: number, y: number, horizo
   ctx.restore();
 }
 
+function drawPhaseGate(
+  ctx: CanvasRenderingContext2D,
+  px: number,
+  py: number,
+  blocked: boolean,
+  palette: Palette,
+  time: number,
+) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(px, py, TILE, TILE);
+  ctx.clip();
+  if (blocked) {
+    const pulse = 0.76 + 0.24 * Math.sin(time * 4.8 + px * 0.021 + py * 0.013);
+    // dark glass backing so the wall reads clearly over the tile floor
+    ctx.fillStyle = 'rgba(4, 8, 15, 0.62)';
+    ctx.fillRect(px, py, TILE, TILE);
+    const grad = ctx.createLinearGradient(px, py, px + TILE, py + TILE);
+    grad.addColorStop(0, `rgba(${palette.accentRgb}, ${0.3 * pulse})`);
+    grad.addColorStop(0.5, `rgba(${palette.accentRgb}, ${0.62 * pulse})`);
+    grad.addColorStop(1, `rgba(${palette.accentRgb}, ${0.3 * pulse})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(px, py, TILE, TILE);
+
+    // diagonal lattice of an energy curtain
+    ctx.strokeStyle = `rgba(${palette.accentRgb}, ${0.62 * pulse})`;
+    ctx.lineWidth = 1.1;
+    ctx.shadowColor = palette.accent;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    for (let k = -TILE; k < TILE; k += 12) {
+      const shift = (time * 18) % 12;
+      ctx.moveTo(px + k + shift, py);
+      ctx.lineTo(px + k + shift + TILE * 0.62, py + TILE);
+      ctx.moveTo(px + k + shift + TILE, py);
+      ctx.lineTo(px + k + shift + TILE * 0.38, py + TILE);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // top and bottom emitter rails
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.82 * pulse})`;
+    ctx.fillRect(px + 3, py + 4, TILE - 6, 3);
+    ctx.fillRect(px + 3, py + TILE - 7, TILE - 6, 3);
+    ctx.fillStyle = palette.accent;
+    ctx.shadowColor = palette.accent;
+    ctx.shadowBlur = 14;
+    ctx.fillRect(px + 3, py + 4, TILE - 6, 1.5);
+    ctx.fillRect(px + 3, py + TILE - 7, TILE - 6, 1.5);
+    ctx.shadowBlur = 0;
+
+    // travelling scan bars
+    const bars = 3;
+    for (let i = 0; i < bars; i += 1) {
+      const yy = py + ((time * 54 + (i * TILE) / bars + px * 0.1) % TILE);
+      ctx.fillStyle = `rgba(255,255,255,${0.28 * pulse})`;
+      ctx.fillRect(px, yy, TILE, 2);
+    }
+
+    // bright frame + phase-coloured corner brackets
+    ctx.strokeStyle = `rgba(${palette.accentRgb}, ${0.82 * pulse})`;
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(px + 1.5, py + 1.5, TILE - 3, TILE - 3);
+    ctx.strokeStyle = `rgba(255,255,255,${0.78 * pulse})`;
+    ctx.lineWidth = 2.4;
+    const b = 9;
+    ctx.beginPath();
+    ctx.moveTo(px + 1.5, py + 1.5 + b); ctx.lineTo(px + 1.5, py + 1.5); ctx.lineTo(px + 1.5 + b, py + 1.5);
+    ctx.moveTo(px + TILE - 1.5 - b, py + 1.5); ctx.lineTo(px + TILE - 1.5, py + 1.5); ctx.lineTo(px + TILE - 1.5, py + 1.5 + b);
+    ctx.moveTo(px + 1.5, py + TILE - 1.5 - b); ctx.lineTo(px + 1.5, py + TILE - 1.5); ctx.lineTo(px + 1.5 + b, py + TILE - 1.5);
+    ctx.moveTo(px + TILE - 1.5 - b, py + TILE - 1.5); ctx.lineTo(px + TILE - 1.5, py + TILE - 1.5); ctx.lineTo(px + TILE - 1.5, py + TILE - 1.5 - b);
+    ctx.stroke();
+
+    // small diamond core
+    const cx = px + TILE / 2;
+    const cy = py + TILE / 2;
+    const r = 7 + Math.sin(time * 5.5) * 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r, cy);
+    ctx.lineTo(cx, cy + r);
+    ctx.lineTo(cx - r, cy);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(255,255,255,${0.9 * pulse})`;
+    ctx.shadowColor = palette.accent;
+    ctx.shadowBlur = 16;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  } else {
+    // opened phase gate: ghost outline of the wall that exists in other realities
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = `rgba(${palette.accentRgb}, 0.24)`;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(px + 5.5, py + 5.5, TILE - 11, TILE - 11);
+    ctx.setLineDash([]);
+    ctx.strokeStyle = `rgba(${palette.accentRgb}, 0.2)`;
+    ctx.beginPath();
+    ctx.moveTo(px + 13, py + TILE / 2);
+    ctx.lineTo(px + 19, py + TILE / 2 - 5);
+    ctx.lineTo(px + 25, py + TILE / 2);
+    ctx.lineTo(px + 31, py + TILE / 2 - 5);
+    ctx.lineTo(px + 37, py + TILE / 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export interface DrawParams {
   reality: RealityId;
   grid: string[][];
@@ -445,7 +553,7 @@ export function drawWorld(canvas: HTMLCanvasElement, p: DrawParams): void {
     for (let c = cStart; c <= cEnd; c++) {
       const px = c * TILE;
       const py = r * TILE;
-      if (grid[r][c] === '.') {
+      if (grid[r][c] === '.' || grid[r][c] === 'x') {
         ctx.fillStyle = (c + r) % 2 === 0 ? palette.floorA : palette.floorB;
         ctx.fillRect(px, py, TILE, TILE);
         ctx.strokeStyle = palette.grid;
@@ -459,6 +567,12 @@ export function drawWorld(canvas: HTMLCanvasElement, p: DrawParams): void {
         }
       }
     }
+  }
+
+  // phase walls: solid energy fields in the realities that seal each cell, faint ghosts elsewhere
+  for (const gate of PHASE_GATES) {
+    if (gate.col < cStart - 1 || gate.col > cEnd + 1 || gate.row < rStart - 1 || gate.row > rEnd + 1) continue;
+    drawPhaseGate(ctx, gate.col * TILE, gate.row * TILE, gate.blockedIn.includes(p.reality), palette, time);
   }
 
   // room floor titles
@@ -631,5 +745,5 @@ export function drawWorld(canvas: HTMLCanvasElement, p: DrawParams): void {
 
 function tileVisibleWalkable(grid: string[][], r: number, c: number): boolean {
   if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
-  return grid[r][c] === '.';
+  return grid[r][c] === '.' || grid[r][c] === 'x';
 }

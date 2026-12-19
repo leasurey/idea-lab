@@ -19,6 +19,7 @@ import { sfx } from '../core/audio';
 import {
   GRIDS,
   Hotspot,
+  PHASE_GATES,
   REALITIES,
   RealityId,
   SPAWN,
@@ -60,7 +61,8 @@ export default function RealityLab() {
   const [codeError, setCodeError] = useState('');
   const [revealOpen, setRevealOpen] = useState(false);
   const [activePad, setActivePad] = useState<string | null>(null);
-  const [shiftFx, setShiftFx] = useState<{ id: number; glyph: string; label: string; color: string } | null>(null);
+  const [shiftFx, setShiftFx] = useState<{ id: number; glyph: string; label: string; color: string; snap: string | null } | null>(null);
+  const [gateHint, setGateHint] = useState('');
   const [room, setRoom] = useState(() => roomAt(SPAWN.x, SPAWN.y).name);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -68,6 +70,8 @@ export default function RealityLab() {
   const keysRef = useRef<Set<string>>(new Set());
   const joyRef = useRef({ x: 0, y: 0 });
   const realityRef = useRef<RealityId>('alpha');
+  const prevRealityRef = useRef<RealityId>('gamma');
+  const toggleRef = useRef<() => void>(() => undefined);
   const hotspotsRef = useRef<Hotspot[]>(hotspotsFor('alpha'));
   const nearbyRef = useRef<Hotspot | null>(null);
   const nearbyIdRef = useRef<string>('');
@@ -85,7 +89,7 @@ export default function RealityLab() {
 
   useEffect(() => {
     if (!shiftFx) return;
-    const timer = window.setTimeout(() => setShiftFx(null), 720);
+    const timer = window.setTimeout(() => setShiftFx(null), 900);
     return () => window.clearTimeout(timer);
   }, [shiftFx]);
 
@@ -215,8 +219,41 @@ export default function RealityLab() {
 
   /* --------------------------------- Actions --------------------------------- */
 
+  // The corridor slalom: when a sealed phase gate is close, surface a Shift hint.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const pr = playerRef.current;
+      let blocked = false;
+      for (const gate of PHASE_GATES) {
+        if (!gate.blockedIn.includes(realityRef.current)) continue;
+        const d = Math.hypot(gate.col + 0.5 - pr.x, gate.row + 0.5 - pr.y);
+        if (d < 1.55) {
+          blocked = true;
+          break;
+        }
+      }
+      setGateHint((prev) => {
+        const next = blocked ? 'blocked' : '';
+        return prev === next ? prev : next;
+      });
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const switchReality = useCallback((next: RealityId) => {
     if (next === realityRef.current) return;
+    // Snapshot the outgoing frame before anything changes: the rift overlay uses it as a real
+    // before/after tear instead of a decorative flash.
+    const source = canvasRef.current;
+    let snap: string | null = null;
+    if (source && source.width > 0 && source.height > 0) {
+      try {
+        snap = source.toDataURL('image/jpeg', 0.82);
+      } catch {
+        snap = null;
+      }
+    }
+    prevRealityRef.current = realityRef.current;
     const grid = GRIDS[next];
     const pos = nearestWalkable(grid, playerRef.current.x, playerRef.current.y);
     playerRef.current.x = pos.x;
@@ -231,17 +268,30 @@ export default function RealityLab() {
     nearbyIdRef.current = '';
     setNearby(null);
     cameraInitRef.current = false;
-    const still = document.documentElement.dataset.reduceMotion === 'true';
-    flashRef.current = still ? 0 : 1;
+    flashRef.current = 0;
     setReality(next);
     setCodeOpen(false);
     setLightOpen(false);
     setDialog(null);
     sfx('phase');
     const meta = REALITIES.find((r) => r.id === next)!;
-    setShiftFx(still ? null : { id: Date.now(), glyph: meta.glyph, label: meta.label, color: meta.color });
-    toast(`相位切换：${meta.glyph} ${meta.label}`, 'info');
-  }, [toast]);
+    const still = document.documentElement.dataset.reduceMotion === 'true';
+    setShiftFx(still ? null : { id: Date.now(), glyph: meta.glyph, label: meta.label, color: meta.color, snap });
+  }, []);
+
+  const toggleShiftReality = useCallback(() => {
+    const current = realityRef.current;
+    const prev = prevRealityRef.current;
+    if (prev !== current) {
+      switchReality(prev);
+      return;
+    }
+    const idx = REALITY_IDS.indexOf(current);
+    switchReality(REALITY_IDS[(idx + 1) % REALITY_IDS.length]);
+  }, [switchReality]);
+  useEffect(() => {
+    toggleRef.current = toggleShiftReality;
+  }, [toggleShiftReality]);
 
   const openClue = useCallback(
     (which: 1 | 2 | 3, kicker: string, lines: string[]) => {
@@ -293,7 +343,7 @@ export default function RealityLab() {
         case 'clue3':
           openClue(3, 'γ 空白现实 · 残留终端', [
             '残留终端没有键盘，屏幕上却以固定间隔刷新出同一行字：“相位三：9”。',
-            '你记下数字后，屏幕短暂地空白了一秒，像是松了一口气。',
+            '你记下数字后，屏幕暗了半秒，才重新亮起同一行字。',
           ]);
           break;
         case 'npc-alpha':
@@ -316,7 +366,7 @@ export default function RealityLab() {
               tone: 'lore',
               lines: [
                 '“你终于来了。我是顾岚，第七观测站的观测员。”她没有回头，手指落在观测镜的刻度盘上。',
-                '“IDEA 把异常记录叫作噪声，其实那是它在敲门。只是它不知道门后面应该站着谁。”',
+                '“她管那叫噪声。可那些噪声有规律，像有人在敲门。门后面该站着谁，它不知道。”',
                 '“去看看观测镜吧。它会告诉你第一段相位。”',
               ],
             });
@@ -489,6 +539,9 @@ export default function RealityLab() {
       if (k === 'e' || k === 'enter' || k === ' ') {
         e.preventDefault();
         interactRef.current();
+      } else if (e.key === 'Shift' || k === 'f' || k === 'x') {
+        e.preventDefault();
+        toggleRef.current();
       } else if (k === 'q') {
         e.preventDefault();
         const idx = REALITY_IDS.indexOf(realityRef.current);
@@ -546,7 +599,7 @@ export default function RealityLab() {
         recordExperiment({
           lab: 'reality',
           title: '核心终端 · 相位序列 749',
-          summary: '在第七观测站核心终端按 α → β → γ 输入 7、4、9，解锁项目档案“问题零”。原始目标：研究一个真正的新问题如何产生。IDEA 能预测答案的组合，却无法预测新问题出现的方式。',
+          summary: '在第七观测站核心终端按 α → β → γ 输入 7、4、9，解锁项目档案“问题零”。最初的目标是弄清新问题怎么产生。IDEA 能预测答案的组合，算不出新问题会从哪里冒出来。',
           params: { 相位序列: '749', 现实顺序: 'α → β → γ' },
           result: '核心终端解锁：未完成室恢复了完整的现实索引。',
           xpKey: 'reality:terminal',
@@ -565,6 +618,7 @@ export default function RealityLab() {
   };
 
   const meta = REALITIES.find((r) => r.id === reality)!;
+  const prevReality = prevRealityRef.current;
 
   return (
     <LabFrame lab="reality">
@@ -574,13 +628,14 @@ export default function RealityLab() {
             <canvas ref={canvasRef} className="reality-canvas" data-testid="reality-canvas" aria-label={`第七观测站，当前位于${meta.label}的${room}`} />
 
             {shiftFx && (
-              <div key={shiftFx.id} className="reality-shift-fx" style={{ ['--phase' as string]: shiftFx.color }} aria-hidden="true" data-testid="reality-shift-fx">
-                <span className="reality-shift-ring" />
-                <span className="reality-shift-ring ring-2" />
-                <span className="reality-shift-scan" />
+              <div key={shiftFx.id} className="reality-rift" style={{ ['--phase' as string]: shiftFx.color, ['--snap' as string]: shiftFx.snap ? `url(${shiftFx.snap})` : 'none' }} aria-hidden="true" data-testid="reality-shift-fx">
+                <div className="reality-rift-old" />
+                <div className="reality-rift-seam" />
+                <div className="reality-rift-bars" />
+                <div className="reality-rift-vignette" />
                 <div className="reality-shift-tag">
                   <b>{shiftFx.glyph}</b>
-                  <span>REALITY SHIFT<br />{shiftFx.label}</span>
+                  <span>PHASE TEAR · {shiftFx.label}</span>
                 </div>
               </div>
             )}
@@ -601,6 +656,30 @@ export default function RealityLab() {
                 })}
               </div>
             </div>
+
+            <button
+              type="button"
+              className="reality-jump"
+              onClick={() => toggleRef.current()}
+              data-testid="reality-jump"
+              aria-label={`跃迁到上一个现实（${REALITIES.find((r) => r.id === prevReality)?.label}）`}
+              title="跃迁：在上一个现实与当前现实之间瞬间切换（Shift / F）"
+            >
+              <span className="reality-jump-key">SHIFT</span>
+              <span className="reality-jump-glyphs">
+                <b>{meta.glyph}</b>
+                <i>⇄</i>
+                <b>{REALITIES.find((r) => r.id === prevReality)?.glyph}</b>
+              </span>
+              <span className="reality-jump-label">跃迁</span>
+            </button>
+
+            {gateHint === 'blocked' && (
+              <div className="reality-gate-hint" data-testid="reality-gate-hint" role="status">
+                <span className="reality-gate-symbol">⌁</span>
+                相位墙随现实变化 · 按 <kbd>Shift</kbd> 或点「跃迁」换一条路
+              </div>
+            )}
 
             <div className="reality-switcher" role="tablist" aria-label="切换现实">
               {REALITIES.map((r) => (
@@ -787,7 +866,7 @@ export default function RealityLab() {
               回看主线档案
             </Link>
             <button type="button" className="btn btn-primary" onClick={() => setRevealOpen(false)} data-testid="reveal-close">
-              <Sparkles size={15} /> 我明白了
+              <Sparkles size={15} /> 收好这张表
             </button>
           </>
         }
@@ -798,10 +877,10 @@ export default function RealityLab() {
         </div>
         <div className="dialog-lines reveal-lines">
           <p>终端没有显示答案，只展开了一张空白登记表。表头写着：<b>问题零</b>。字段只有三栏：提问者、尚未被回答的问题、下一步。</p>
-          <p><b>原始项目目标：</b>研究人类如何提出无法从已有记录中推导的新问题。IDEA 被建造出来，不是为了知道所有答案，而是为了理解“一个新问题如何产生”。</p>
-          <p>IDEA 的附注留在页面底部：“我能整理所有已知问题，预测答案的组合，却无法预测一个新问题会怎样出现。我把这个缺口称为——未完成。”</p>
+          <p><b>最初的目标：</b>弄明白人是怎么提出一个没法从旧记录里推出来的新问题的。IDEA 当初就是为这个建的。它知道所有已知答案，却算不出一个新问题会从哪里冒出来。</p>
+          <p>IDEA 在页面底部留了一段话：“我能整理所有已知问题，也能预测答案怎么组合。但一个新问题会怎样出现，我算不出来。这个缺口，我把它叫作‘未完成’。”</p>
           <p className="reveal-question">如果一个系统已经知道所有已知答案，它是否还有必要继续研究？</p>
-          <p className="fine-print">带着这个问题回到主线档案，完成第五幕并做出你的选择。你可以回看不同结局，所有选择都会保留在档案中。</p>
+          <p className="fine-print">带着这个问题回主线档案，看完第五幕，再做你的选择。换一个结局不会抹掉之前看过的。</p>
         </div>
       </Modal>
 

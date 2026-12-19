@@ -29,13 +29,13 @@ export function nextGuideStep(state: GameState): GuideStep {
       return {
         key: 'final-choice',
         badge: '第五幕 · 最后一步',
-        title: '听完问题，选一个你的答案',
+        title: '听完那个问题，选你要的方案',
         plain: [
-          '打开主线档案，翻到「新的问题」。',
-          '页面下方有三张卡片：共同提问、留白、归档。点一张你认同的，再点确认。',
-          '三个选择没有对错，选完都可以回来重新选。',
+          '打开主线档案，翻到第五幕。',
+          '下面有三张卡片：共同提问、留白、归档。点你愿意承担的那一张，再确认。',
+          '三个都能回头重选，不用怕选错。',
         ],
-        actionLabel: '去做出选择',
+        actionLabel: '去第五幕',
         to: '/story',
         secondaryLabel: '先回大厅',
         secondaryTo: '/',
@@ -44,10 +44,10 @@ export function nextGuideStep(state: GameState): GuideStep {
     return {
       key: 'after-ending',
       badge: '主线完成 · 随便玩',
-      title: '主线通关了，接下来随你玩',
+      title: '主线看完了，接下来随便逛',
       plain: [
         '六间实验室一直开着，随时可以回去做实验。',
-        '想自己当设计师？去「自由创造工坊」，用现成模板改一个自己的小实验。',
+        '想自己搭一个？去「自由创造工坊」，挑个现成模板改改看。',
         '也可以去「实验广场」看看别人分享的作品。',
       ],
       actionLabel: '去自由创造工坊',
@@ -62,12 +62,12 @@ export function nextGuideStep(state: GameState): GuideStep {
       return {
         key: 'a1-math',
         badge: '第一幕 · 第 1 步',
-        title: '先画一条曲线（只要点一下）',
+        title: '先画一条曲线',
         plain: [
-          '不用懂数学，也不用改公式。',
-          '打开数学实验室后，找到图表上方的蓝色按钮「记录本次观察」，点一下就好。',
+          '不用改公式，也不用懂数学。',
+          '进数学实验室后，点图表上方那个蓝色的「记录本次观察」就行。',
         ],
-        actionLabel: '带我去点那一下',
+        actionLabel: '去点那一下',
         to: '/lab/math?tab=function',
       };
     }
@@ -77,22 +77,22 @@ export function nextGuideStep(state: GameState): GuideStep {
         badge: '第一幕 · 第 2 步',
         title: '再去另一间实验室逛逛',
         plain: [
-          '不用做任务，进去看一眼就算数。',
-          '推荐去「平行现实区」：可以用方向键走动、切换三个世界。',
-          '逛完回到主线档案，就能提交第一幕。',
+          '不用做任务，进去看一眼就算。',
+          '推荐去「平行现实区」走走，方向键能移动，还能切换三个世界。',
+          '逛完回主线档案，就能提交第一幕。',
         ],
-        actionLabel: '去平行现实区逛逛',
+        actionLabel: '去平行现实区',
         to: '/lab/reality',
-        secondaryLabel: '回主线提交',
+        secondaryLabel: '回主线档案',
         secondaryTo: '/story',
       };
     }
     return {
       key: 'a1-submit',
       badge: '第一幕 · 可以交卷了',
-      title: '第一幕做完了，去提交记录',
-      plain: ['打开主线档案，点页面下方的「提交记录，进入下一幕」。', '选「完成开场记录」也可以，接着会播放下一幕。'],
-      actionLabel: '去交卷',
+      title: '第一幕做完了，回主线提交记录',
+      plain: ['打开主线档案，点页面下方的「提交本幕研究记录」，会先播放一段结幕剧情。', '想重听开场，可以点「回放开场记录」。'],
+      actionLabel: '回主线档案',
       to: '/story',
     };
   }
@@ -104,11 +104,11 @@ export function nextGuideStep(state: GameState): GuideStep {
         badge: '第二幕 · 第 1 步',
         title: '在数据考古室找出被改掉的温度',
         plain: [
-          '打开「档案差分」页，不用换档案。',
-          '把「对齐位移」的滑块拖到 2，就能看到右边上下两行字节亮起来不一样的地方。',
+          '打开「档案差分」，第一份就是 A-17，不用换。',
+          '把「对齐位移」拖到 2，右边两行字节不一样的地方会亮起来。',
           '在右下角答案框里填 21.5，再点「验证答案」。',
         ],
-        actionLabel: '去改温度答案',
+        actionLabel: '去做档案差分',
         to: '/lab/data?tab=archive',
         secondaryLabel: '看主线提示',
         secondaryTo: '/story',
@@ -118,13 +118,13 @@ export function nextGuideStep(state: GameState): GuideStep {
       return {
         key: 'a2-chaos',
         badge: '第二幕 · 第 2 步',
-        title: '在数学实验室看两条曲线“分家”',
+        title: '去数学实验室把 r 拖到 3.9',
         plain: [
-          '打开「Logistic 混沌」页签（别被名字吓到，它只是一个反复乘来乘去的简单公式）。',
-          '把滑块 r 拖到 3.9 附近，右下角会亮起「混沌」两个字——这一步就完成了。',
-          '想亲眼看两条曲线分家，可以再点一下「运行扫描」。',
+          '打开「Logistic 混沌」页签。名字唬人，其实就是把一个数反复代进同一个简单公式。',
+          '把滑块 r 拖到 3.9 附近，右下角亮起「混沌」就算完成。',
+          '想亲眼看两条轨迹分开，可以再点一下「运行扫描」。',
         ],
-        actionLabel: '去看混沌',
+        actionLabel: '去看 Logistic',
         to: '/lab/math?tab=chaos',
       };
     }
@@ -132,11 +132,11 @@ export function nextGuideStep(state: GameState): GuideStep {
       return {
         key: 'a2-network',
         badge: '第二幕 · 第 3 步',
-        title: '在网络实验室修好一个“写错的地址”',
+        title: '去网络实验室修好第 1 关的 DNS',
         plain: [
-          '打开「故障排查」页签，选第 1 关「沉默的域名」。',
-          '在左边图里点「DNS 服务器」，在右边把 idea.lab 那一行改成 idea.lab=10.0.2.80，点「应用配置」。',
-          '再点「验证传输」，看到绿色成功就完成了。',
+          '打开「故障排查」，第 1 关是「沉默的域名」。',
+          '在左边点「DNS 服务器」，把右边 idea.lab 那一行改成 idea.lab=10.0.2.80，点「应用配置」。',
+          '再点「验证传输」，跑通了就算完成。',
         ],
         actionLabel: '去修 DNS',
         to: '/lab/network?tab=missions',
@@ -145,9 +145,9 @@ export function nextGuideStep(state: GameState): GuideStep {
     return {
       key: 'a2-submit',
       badge: '第二幕 · 可以交卷了',
-      title: '三个异常都查完了，去提交记录',
-      plain: ['打开主线档案，点「提交记录，进入下一幕」，听他们说说这三件事哪里对得上。'],
-      actionLabel: '去交卷',
+      title: '三份异常都查完了，回主线提交',
+      plain: ['打开主线档案，点「提交本幕研究记录」，听他们说说这三件事怎么对上。'],
+      actionLabel: '回主线档案',
       to: '/story',
     };
   }
@@ -157,13 +157,13 @@ export function nextGuideStep(state: GameState): GuideStep {
       return {
         key: 'a3-data',
         badge: '第三幕 · 第 1 步',
-        title: '把 16 个字节的积木排回原样',
+        title: '把 16 个字节按字段排回去',
         plain: [
-          '打开数据考古室，点「结构还原」页签。',
-          '在「添加字段」下拉框里按这个顺序选 7 次，每选一次就点「添加字段」：ASCII ×4、uint8、uint8、uint16、uint32、int16、校验和 uint16。',
-          '每加一块，下面的彩色长条会变长；刚好铺满 16 格、右边全部打勾就通过。',
+          '打开数据考古室的「结构还原」页签。',
+          '在「添加字段」下拉框里按顺序选七次，每选一次点一下「添加字段」：ASCII ×4、uint8、uint8、uint16、uint32、int16、校验和 uint16。',
+          '每加一块，下面的彩色条会长一截。刚好铺满 16 格、右边全打勾，就通过了。',
         ],
-        actionLabel: '去拼字段积木',
+        actionLabel: '去拼字段',
         to: '/lab/data?tab=structure',
       };
     }
@@ -171,13 +171,13 @@ export function nextGuideStep(state: GameState): GuideStep {
       return {
         key: 'a3-cognition',
         badge: '第三幕 · 第 2 步',
-        title: '在认知实验室选一种说得通的解释',
+        title: '去认知实验室交一份论证报告',
         plain: [
-          '打开认知实验室，默认就是第 1 题，不用换题。',
-          '按顺序点：解释选「“她”指观测员」；证据勾第一个和第四个（e1、e4）；结论强度选「中等」；主要问题选「指代不明」。',
-          '最后点「提交论证报告」。这题没有唯一标准答案，说得通就能过。',
+          '打开认知实验室，默认是第 1 题，不用换。',
+          '按顺序选：解释挑「“她”指观测员」；证据勾第一个和第四个（e1、e4）；结论强度选「中等」；主要问题选「指代不明」。',
+          '最后点「提交论证报告」。这题看得通就行，没有唯一答案。',
         ],
-        actionLabel: '去选解释',
+        actionLabel: '去做第 1 题',
         to: '/lab/cognition',
       };
     }
@@ -187,8 +187,8 @@ export function nextGuideStep(state: GameState): GuideStep {
         badge: '第三幕 · 第 3 步',
         title: '让数据包跨过两个路由器',
         plain: [
-          '打开网络实验室的「故障排查」第 1 关，修好 DNS 后验证传输，这一步通常就会一起完成。',
-          '如果还没亮，去「拓扑沙盘」页签，保持默认目标 idea.lab，点「发送数据包」看它一路走到档案服务。',
+          '打开网络实验室的「故障排查」第 1 关，修好 DNS 并验证传输，这一步通常会一起完成。',
+          '如果还没亮，去「拓扑沙盘」，保持默认目标 idea.lab，点「发送数据包」看它走到档案服务。',
         ],
         actionLabel: '去网络实验室',
         to: '/lab/network?tab=missions',
@@ -197,9 +197,9 @@ export function nextGuideStep(state: GameState): GuideStep {
     return {
       key: 'a3-submit',
       badge: '第三幕 · 可以交卷了',
-      title: '线索齐了，去主线档案拼出答案',
-      plain: ['点击「提交记录，进入下一幕」。第四幕会打开一间可以走进去的屋子：第七观测站。'],
-      actionLabel: '去交卷',
+      title: '线索齐了，回主线看他们拼出什么',
+      plain: ['点「提交本幕研究记录」，然后听顾岚留下的那半句话。'],
+      actionLabel: '回主线档案',
       to: '/story',
     };
   }
@@ -211,9 +211,9 @@ export function nextGuideStep(state: GameState): GuideStep {
       badge: '第四幕 · 第 1 步（共 3 步）',
       title: '在 α 世界把星光引进镜片',
       plain: [
-        '进入平行现实区，你会在 α 世界。用键盘方向键或屏幕左下角方向键，往右上方的「观测室」走。',
-        '走到望远镜旁，点屏幕右下角的「互动」。',
-        '三面镜子，每点一下转一次方向。把三面镜子转到让光从左边出发、拐三次弯照进下面的镜片，再点「读取相位一」。',
+        '进平行现实区，默认就在 α 世界。用方向键或左下角方向按钮，往右上方的「观测室」走。',
+        '走到望远镜旁，点右下角的「互动」。',
+        '三面镜子，每点一下转一次方向。让光从左边出发，拐三次弯照进下面的镜片，再点「读取相位一」。',
       ],
       actionLabel: '去观测室',
       to: '/lab/reality',
@@ -223,11 +223,11 @@ export function nextGuideStep(state: GameState): GuideStep {
     return {
       key: 'a4-clue2',
       badge: '第四幕 · 第 2 步（共 3 步）',
-      title: '切换到 β 世界，打开会跑的档案柜',
+      title: '切到 β 世界，打开那只会跑的档案柜',
       plain: [
-        '在平行现实区，点屏幕上标着「β」的按钮（顶部的切换条或下方卡片都行；键盘按 2 也可以）。',
-        'β 世界里档案廊被墙堵住了，档案柜跑到了下方的「前厅」。',
-        '走到那个柜子旁，点「互动」，就能拿到第二段数字。',
+        '在平行现实区，点屏幕上标着「β」的按钮（顶部切换条或下方卡片都行，键盘按 2 也可以）。',
+        'β 世界里档案廊被墙堵死了，档案柜挪到了下方的「前厅」。',
+        '走到柜子旁点「互动」，拿到第二段数字。',
       ],
       actionLabel: '去平行现实区',
       to: '/lab/reality',
@@ -237,10 +237,10 @@ export function nextGuideStep(state: GameState): GuideStep {
     return {
       key: 'a4-clue3',
       badge: '第四幕 · 第 3 步（共 3 步）',
-      title: '切换到 γ 世界，看那台还在亮的旧终端',
+      title: '切到 γ 世界，看那台还亮着的旧终端',
       plain: [
-        '点屏幕上标着「γ」的按钮（或按键盘 3）。',
-        'γ 世界里的人都消失了，但左上方的「档案廊」里有一台还亮着的终端。',
+        '点屏幕上标着「γ」的按钮，或者按键盘 3。',
+        'γ 世界里没有顾岚，左上方「档案廊」里有一台终端还亮着。',
         '走到它旁边点「互动」，记下第三段数字。',
       ],
       actionLabel: '去平行现实区',
@@ -253,8 +253,9 @@ export function nextGuideStep(state: GameState): GuideStep {
       badge: '第四幕 · 最后一步',
       title: '去核心终端，输入 7、4、9',
       plain: [
-        '三段数字已经齐了：α 是 7，β 是 4，γ 是 9。',
-        '在平行现实区随便走到右下方「核心终端室」（α 世界的门没开，切到 β 或 γ 就通了）。',
+        '三段数字齐了：α 是 7，β 是 4，γ 是 9。',
+        '切到 γ，从右下方「核心终端室」的入口走廊进去。走廊里有几格「相位墙」，只挡住当前现实的一条道。',
+        '按键盘 Shift（或画面上的「跃迁」）在 β 和 γ 之间切换。先沿下道走到走廊中段，切到 β；往右再折回上道，在上道中段切回 γ，从上方出口出去。',
         '走到终端旁点「互动」，依次按 7、4、9，再点「校准并解锁」。',
       ],
       actionLabel: '回平行现实区',
@@ -264,9 +265,9 @@ export function nextGuideStep(state: GameState): GuideStep {
   return {
     key: 'a4-submit',
     badge: '第四幕 · 可以交卷了',
-    title: '终端开了，回主线听听真相',
-    plain: ['打开主线档案，点「提交记录，进入下一幕」。第五幕只需要做一个选择。'],
-    actionLabel: '去交卷',
+    title: '终端开了，回主线听顾岚把话说完',
+    plain: ['打开主线档案，点「提交本幕研究记录」。第五幕只需要做一个选择。'],
+    actionLabel: '回主线档案',
     to: '/story',
   };
 }

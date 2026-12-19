@@ -46,7 +46,8 @@ npm run build
 npm start
 ```
 
-- `npm run build` 先执行 `tsc --noEmit`，再执行 `vite build`，输出到 `dist/`。
+- `npm run build` 先执行 `tsc --noEmit`，再执行 `vite build`，输出到 `dist/`。v2 构建产物约：`dist/index.html` 0.96 kB、CSS 245.66 kB（gzip 46.01 kB）、JS 789.36 kB（gzip 255.44 kB）；页面采用急加载单包以保证 View Transition 快照稳定，没有按路由拆包。
+- `dist/art/` 与 `dist/story/` 由 `public/art`、`public/story` 复制而来（六张场景 JPG，约 2 MB），上传或打包时必须连同 `dist/` 一起保留。
 - `npm start` 运行 `server/index.mjs`：自动读取项目根目录的 `.env`（如果存在），已存在的环境变量优先。
 - 默认监听 `0.0.0.0:8787`，同源提供页面与 API：
   - 站点：<http://127.0.0.1:8787/>
@@ -96,6 +97,8 @@ npm run build
 - `vite.config.ts` 使用 `base: './'`，资源为相对路径，可部署在域名根路径或子路径（如 `https://user.github.io/repo/`）。
 - 前端使用 `HashRouter`，所有页面 URL 形如 `/#/lab/math`，不需要服务器端 SPA 重写规则。
 - 不要把 `dist/index.html` 直接用 `file://` 打开：浏览器会因模块脚本的源限制阻止加载，必须经 HTTP(S) 提供。
+- 上传时确认 `dist/art/`、`dist/story/`、`dist/assets/` 与 `.nojekyll` 都在；只传 `index.html` 或漏掉图片会出现缺失背景。
+- v2 的站内转场使用 View Transitions API：支持的浏览器（新版 Chromium / Edge / Safari）会播放圆形虹膜；不支持或开启“减少动画”时自动退回普通导航与淡入，不影响功能。常驻星图为 canvas 2D，无需 WebGL。
 - 纯静态模式下 `GET /api/health` 会 404 / 返回 HTML，前端在 2 秒超时后进入离线模式；社区公开列表为空，本机发布与链接分享仍可用。
 
 ### 纯静态模式的能力对照
@@ -115,8 +118,10 @@ npm run build
 
 - GitHub 仓库：<https://github.com/leasurey/idea-lab>
 - 公开静态站：<https://leasurey.github.io/idea-lab/>
-- 发布方式：推送 `main` 触发 GitHub Actions `Deploy static site to GitHub Pages`（新手体验版本 `0fc8801` 的 run `50532598700`，2026-12-20，build 25 s / deploy 11 s，成功）
-- 实测核验（2026-12-20，上述版本）：
+- **v2 状态（2026-12-20）**：v2 已在本机 `dist/` 构建并通过全部测试，但 `git ls-remote origin` / `git push` 均因 `Recv failure: Connection was reset` 失败，因此**尚未提交、尚未推送、尚未部署**。线上仍是上一版 `0fc8801`，不能当作 v2。网络恢复后的步骤见第 6 节；部署前不要把 README 或交付说明里的“在线体验”写成 v2。
+- 本地 v2 期望产物（构建哈希可能随再次构建变化）：`dist/index.html` 引用 `./assets/index-DNz3n7-C.js`（789.36 kB，gzip 255.44 kB）与 `./assets/index-COZTIQDt.css`（245.66 kB，gzip 46.01 kB），并包含 `dist/art/atrium.jpg`、`dist/story/act-1..5.jpg`。
+- 上一版发布方式：推送 `main` 触发 GitHub Actions `Deploy static site to GitHub Pages`（新手体验版本 `0fc8801` 的 run `50532598700`，2026-12-20，build 25 s / deploy 11 s，成功）
+- 上一版实测核验（2026-12-20，仅对应 `0fc8801`）：
   - 首页 `HTTP 200`，标题“脑洞研究所 · IDEA LAB”，入口脚本 `./assets/index-CYSFbSvM.js` 返回 `200`（387,555 字节），样式 `./assets/index-C4Dx1cuR.css` 返回 `200`（165,911 字节）；
   - `node bohr/qa/live-check.mjs` 用真实浏览器完成：接入 → 六间实验室链接可见 → 广场显示离线（`data-online=false`）→ 运行官方策展 → 工坊发布回退为 `#/play?d=...` 离线链接（约 3.2 KB）→ 打开该链接并正常解码、运行、暂停；截图见 `bohr/qa/final/live-pages.png`；
   - 浏览器控制台有 **1 条预期内的 404**：静态主机上不存在 `/api/health`，前端以此判定离线模式；不是页面脚本异常。
@@ -209,7 +214,15 @@ gh api repos/leasurey/idea-lab/pages
 gh api -X POST repos/leasurey/idea-lab/pages -f build_type=workflow
 ```
 
-发布后验证：首页返回 200、资源使用 `./assets/...` 相对路径、直接打开 `/#/lab/math` 等哈希路由可访问、广场显示离线模式。GitHub Pages 是静态托管，**不执行** `server/` 下的 Node 服务。
+发布后验证：首页返回 200、资源使用 `./assets/...` 相对路径、直接打开 `/#/lab/math` 等路由可访问、`dist/art` 与 `dist/story` 场景图可加载、广场显示离线模式。GitHub Pages 是静态托管，**不执行** `server/` 下的 Node 服务。
+
+**v2 部署时额外核对**：
+
+1. `git status` 应包含 v2 改动与 `public/art/`、`public/story/`、`src/components/InstituteField.tsx`、`src/core/cinematic.ts`、`src/styles/cinema.css`、`tests/reality-phase.test.ts`、`bohr/qa/v2/`、`bohr/qa/v2-tour.mjs`；不要提交 `_dbg` 类临时探针、`.env`、`server/data` 或本地测试库。
+2. 提交并 `git push origin main`（若连接失败，先确认网络 / 代理，不要改成强制推送）。推送成功既是 v2 上线，也会把本地未推送的 `84f36be`（上一版部署记录）一并带上。
+3. `gh run list --workflow deploy-pages.yml --limit 3` 与 `gh run watch <run-id>` 确认 `build`、`deploy` 均成功。
+4. 打开线上站点或运行 `node bohr/qa/live-check.mjs`：接入页标题应为“今晚，门没锁。”，接入按钮“接入 IDEA”；进入后大厅应出现轨道六门与“IDEA LAB”巨字；打开主线应进入全屏影院；现实区应看到「跃迁」按钮。若仍是旧版“欢迎来到脑洞研究所”或“进入研究所”文案，说明 CDN / Pages 尚未刷新或部署失败。
+5. 核对首页引用的 `assets/index-*.js` 哈希已更新为 v2 构建值（如 `index-DNz3n7-C.js`），并在浏览器控制台确认没有 404（除预期的 `/api/health` 离线探测）。
 
 ## 7. 数据备份、恢复与升级
 

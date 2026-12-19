@@ -54,7 +54,37 @@ interface DoorState {
   HC: boolean; // hall <-> core at (col 9, row 8)
 }
 
-function buildGrid(open: DoorState): string[][] {
+export interface PhaseGate {
+  col: number;
+  row: number;
+  /** Realities in which an energy wall occupies this tile. In the others it is open floor. */
+  blockedIn: RealityId[];
+}
+
+/**
+ * "Effect and Cause" style phase slalom in the corridor leading to the core terminal.
+ * Two lanes (rows 8 and 9), cols 10–13. Each reality seals different cells, so crossing
+ * means walking, shifting, sidestepping and shifting again. α seals the far end so it
+ * can never be used as a straight bypass.
+ */
+export const PHASE_GATES: PhaseGate[] = [
+  // α (baseline) never opened this vault wing: every corridor cell is an energy wall there.
+  { col: 10, row: 8, blockedIn: ['alpha'] },
+  { col: 10, row: 9, blockedIn: ['alpha', 'beta'] },
+  // Col 11 upper lane: permanent partition. Only the lower lane passes, and only in β or γ.
+  { col: 11, row: 8, blockedIn: ['alpha', 'beta', 'gamma'] },
+  { col: 11, row: 9, blockedIn: ['alpha'] },
+  // Col 12 upper lane is shared β/γ floor; the lower lane is sealed in γ.
+  { col: 12, row: 8, blockedIn: ['alpha'] },
+  { col: 12, row: 9, blockedIn: ['alpha', 'gamma'] },
+  // Col 13 both lanes: sealed in β and α, open only in γ.
+  { col: 13, row: 8, blockedIn: ['alpha', 'beta'] },
+  { col: 13, row: 9, blockedIn: ['alpha', 'beta'] },
+];
+
+export const PHASE_CORRIDOR = { colMin: 10, colMax: 13, rowMin: 8, rowMax: 9 };
+
+function buildGrid(reality: RealityId, open: DoorState): string[][] {
   const grid: string[][] = [];
   for (let r = 0; r < ROWS; r++) {
     const row: string[] = [];
@@ -77,13 +107,27 @@ function buildGrid(open: DoorState): string[][] {
   setDoor(9, 3, open.AO);
   setDoor(14, 5, open.OC);
   setDoor(9, 8, open.HC);
+
+  // Carve the two-lane phase corridor into the core room. Everything around it becomes wall,
+  // leaving the lower left of the core room as a dedicated phase-vault approach.
+  for (let r = 6; r <= 10; r++) {
+    for (let c = 10; c <= PHASE_CORRIDOR.colMax; c++) grid[r][c] = '#';
+  }
+  for (let r = PHASE_CORRIDOR.rowMin; r <= PHASE_CORRIDOR.rowMax; r++) {
+    for (let c = PHASE_CORRIDOR.colMin; c <= PHASE_CORRIDOR.colMax; c++) grid[r][c] = '.';
+  }
+  for (const gate of PHASE_GATES) {
+    if (gate.blockedIn.includes(reality)) grid[gate.row][gate.col] = 'x';
+  }
   return grid;
 }
 
 export const GRIDS: Record<RealityId, string[][]> = {
-  alpha: buildGrid({ HA: true, AO: true, OC: false, HC: false }),
-  beta: buildGrid({ HA: false, AO: false, OC: true, HC: true }),
-  gamma: buildGrid({ HA: true, AO: true, OC: true, HC: true }),
+  // OC is sealed in every reality: the core chamber can only be entered through the
+  // two-lane phase corridor, so the β ⇄ γ slalom cannot be bypassed.
+  alpha: buildGrid('alpha', { HA: true, AO: true, OC: false, HC: false }),
+  beta: buildGrid('beta', { HA: false, AO: false, OC: false, HC: true }),
+  gamma: buildGrid('gamma', { HA: true, AO: true, OC: false, HC: true }),
 };
 
 export interface RoomLabel {

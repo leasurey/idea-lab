@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, Bot, HeartHandshake, X } from 'lucide-react';
+import { ArrowRight, Compass, HeartHandshake, X } from 'lucide-react';
 import { useGame } from '../core/store';
 import { nextGuideStep } from '../core/guide';
 import { sfx } from '../core/audio';
@@ -56,22 +56,22 @@ export default function GuideBuddy() {
         aria-expanded={open}
         aria-controls="guide-panel"
         data-testid="guide-buddy"
-        title="不知道点哪里？点这里，一步一步教你"
+        title="打开引路：告诉你下一步去哪、点哪里"
       >
-        <Bot size={17} />
-        <span className="guide-trigger-text">不会点？</span>
-        <span className="guide-trigger-short">帮我</span>
+        <Compass size={16} />
+        <span className="guide-trigger-text">引路</span>
+        <span className="guide-trigger-short">引路</span>
       </button>
 
       {open && (
-        <div id="guide-panel" ref={panelRef} className="guide-panel" role="dialog" aria-modal="false" aria-label="研究助手：下一步做什么" data-testid="guide-panel">
+        <div id="guide-panel" ref={panelRef} className="guide-panel" role="dialog" aria-modal="false" aria-label="研究引路：下一步做什么" data-testid="guide-panel">
           <div className="guide-panel-head">
             <div className="guide-avatar" aria-hidden="true">
-              <Bot size={18} />
+              <Compass size={17} />
             </div>
             <div>
-              <span className="eyebrow">研究助手 · 一步一步来</span>
-              <strong>不知道点哪里？照着做就行</strong>
+              <span className="eyebrow">研究引路 · 下一步</span>
+              <strong>不知道从哪开始？</strong>
             </div>
             <button type="button" className="icon-btn" onClick={() => setOpen(false)} aria-label="关闭助手" data-testid="guide-close">
               <X size={16} />
@@ -99,7 +99,7 @@ export default function GuideBuddy() {
             )}
           </div>
           <p className="guide-footnote">
-            <HeartHandshake size={13} /> 做错了没关系：所有实验都能重来，也不会扣分。
+            <HeartHandshake size={13} /> 所有实验都能重来，不会扣分。
           </p>
         </div>
       )}
