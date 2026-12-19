@@ -118,10 +118,10 @@ npm run build
 
 - GitHub 仓库：<https://github.com/leasurey/idea-lab>
 - 公开静态站：<https://leasurey.github.io/idea-lab/>
-- **v2 状态（2026-12-20）**：v2 已在本机 `dist/` 构建并通过全部测试，但 `git ls-remote origin` / `git push` 均因 `Recv failure: Connection was reset` 失败，因此**尚未提交、尚未推送、尚未部署**。线上仍是上一版 `0fc8801`，不能当作 v2。网络恢复后的步骤见第 6 节；部署前不要把 README 或交付说明里的“在线体验”写成 v2。
-- 本地 v2 期望产物（构建哈希可能随再次构建变化）：`dist/index.html` 引用 `./assets/index-DNz3n7-C.js`（789.36 kB，gzip 255.44 kB）与 `./assets/index-COZTIQDt.css`（245.66 kB，gzip 46.01 kB），并包含 `dist/art/atrium.jpg`、`dist/story/act-1..5.jpg`。
-- 上一版发布方式：推送 `main` 触发 GitHub Actions `Deploy static site to GitHub Pages`（新手体验版本 `0fc8801` 的 run `50532598700`，2026-12-20，build 25 s / deploy 11 s，成功）
-- 上一版实测核验（2026-12-20，仅对应 `0fc8801`）：
+- **v2 状态（2026-12-20，已上线）**：本地 v2 提交 `c293430` 已推送到 GitHub `main`（一并推送此前本地文档提交 `84f36be`）；GitHub Actions run `50541701394` 成功（`build` 25 s / `deploy` 10 s）。线上入口为 `assets/index-DNz3n7-C.js` 与 `assets/index-COZTIQDt.css`，`art/atrium.jpg` 返回 200；`node bohr/qa/live-check.mjs` 输出 `ok: true`（唯一控制台错误为静态站预期的 `/api/health` 404）。此前一次 `git push` 曾因 `Recv failure: Connection was reset` 失败，重试后成功——后续推送仍可能受网络影响，以 Actions 与线上哈希为准。
+- 当前线上 v2 产物核对：`dist/index.html` 引用 `./assets/index-DNz3n7-C.js`（789,359 字节，gzip 255.44 kB）与 `./assets/index-COZTIQDt.css`（245,656 字节，gzip 46.01 kB），`dist/art/atrium.jpg` 325,821 字节、`dist/story/act-1..5.jpg` 已随构建发布；若重新构建导致哈希变化，以 `dist/index.html` 实际引用为准。
+- v2 发布方式：推送 `main` 触发 GitHub Actions `Deploy static site to GitHub Pages`（run `50541701394`，2026-12-20，build 25 s / deploy 10 s，成功；带 Node 20 action 弃用警告）
+- 上一版（`0fc8801`）实测核验记录，保留对照：
   - 首页 `HTTP 200`，标题“脑洞研究所 · IDEA LAB”，入口脚本 `./assets/index-CYSFbSvM.js` 返回 `200`（387,555 字节），样式 `./assets/index-C4Dx1cuR.css` 返回 `200`（165,911 字节）；
   - `node bohr/qa/live-check.mjs` 用真实浏览器完成：接入 → 六间实验室链接可见 → 广场显示离线（`data-online=false`）→ 运行官方策展 → 工坊发布回退为 `#/play?d=...` 离线链接（约 3.2 KB）→ 打开该链接并正常解码、运行、暂停；截图见 `bohr/qa/final/live-pages.png`；
   - 浏览器控制台有 **1 条预期内的 404**：静态主机上不存在 `/api/health`，前端以此判定离线模式；不是页面脚本异常。
@@ -216,10 +216,10 @@ gh api -X POST repos/leasurey/idea-lab/pages -f build_type=workflow
 
 发布后验证：首页返回 200、资源使用 `./assets/...` 相对路径、直接打开 `/#/lab/math` 等路由可访问、`dist/art` 与 `dist/story` 场景图可加载、广场显示离线模式。GitHub Pages 是静态托管，**不执行** `server/` 下的 Node 服务。
 
-**v2 部署时额外核对**：
+**v2 部署记录与后续重新部署核对**（2026-12-20 已完成 `c293430` 的 1–5 步；以下是后续改动的检查清单）：
 
 1. `git status` 应包含 v2 改动与 `public/art/`、`public/story/`、`src/components/InstituteField.tsx`、`src/core/cinematic.ts`、`src/styles/cinema.css`、`tests/reality-phase.test.ts`、`bohr/qa/v2/`、`bohr/qa/v2-tour.mjs`；不要提交 `_dbg` 类临时探针、`.env`、`server/data` 或本地测试库。
-2. 提交并 `git push origin main`（若连接失败，先确认网络 / 代理，不要改成强制推送）。推送成功既是 v2 上线，也会把本地未推送的 `84f36be`（上一版部署记录）一并带上。
+2. 提交并 `git push origin main`（若连接失败，先确认网络 / 代理，不要改成强制推送）。`c293430` 推送时已把此前本地未推送的 `84f36be` 一并带上；以后若再有连接失败，重试前先用 `git ls-remote origin -h refs/heads/main` 确认远端是否已收到。
 3. `gh run list --workflow deploy-pages.yml --limit 3` 与 `gh run watch <run-id>` 确认 `build`、`deploy` 均成功。
 4. 打开线上站点或运行 `node bohr/qa/live-check.mjs`：接入页标题应为“今晚，门没锁。”，接入按钮“接入 IDEA”；进入后大厅应出现轨道六门与“IDEA LAB”巨字；打开主线应进入全屏影院；现实区应看到「跃迁」按钮。若仍是旧版“欢迎来到脑洞研究所”或“进入研究所”文案，说明 CDN / Pages 尚未刷新或部署失败。
 5. 核对首页引用的 `assets/index-*.js` 哈希已更新为 v2 构建值（如 `index-DNz3n7-C.js`），并在浏览器控制台确认没有 404（除预期的 `/api/health` 离线探测）。

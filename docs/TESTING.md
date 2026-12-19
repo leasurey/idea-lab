@@ -18,7 +18,9 @@
 | v2 视觉巡检 | `node bohr/qa/v2-tour.mjs` | 31 张截图 + 1 张补拍，0 个页面 / 控制台错误，`OVERFLOW []` | 针对 8788 预览服务；含桌面深 / 浅、影院、结局、相位墙走廊、现实撕裂、手机影院与现实区 |
 | View Transition 实测 | 临时 Playwright 探针（已删除） | 通过 | 点击站内链接后 `html.dataset.vt='active'`，`getAnimations()` 同时包含 `::view-transition-old(root)` / `::view-transition-new(root)` 的 `vtOld` / `vtNew` 动画；约 0.9 s 后转为 `settled` |
 | 现实撕裂实测 | 临时 Playwright 探针（已删除） | DOM 与截图均确认 | 切换后 `.reality-rift` 挂载，`--snap` 为旧画面 JPEG data URL；冻结到 360 ms 时旧帧 `translateX(-558.9px)` 仍在左侧，裂缝与 `β PHASE TEAR` 标签可见 |
-| 旧版公网静态站 | 上一版部署记录 | 仍在线的是 `0fc8801` | v2 因 GitHub 连接被重置**尚未推送、尚未部署**；见 5.2 与第 6 节 |
+| v2 公网静态站部署 | `git push origin main` → `gh run watch 50541701394` | 成功 | 推送 `c293430`（连同此前 `84f36be`）；build 25 s / deploy 10 s；有 Node 20 action 弃用警告，不阻断 |
+| v2 线上资源核对 | `Invoke-WebRequest` | 通过 | 首页 900 字节；入口 `assets/index-DNz3n7-C.js` 200（789,359 字节）、样式 `assets/index-COZTIQDt.css` 200（245,656 字节）、`art/atrium.jpg` 200（325,821 字节），与本地 v2 构建一致 |
+| v2 线上浏览器烟测 | `node bohr/qa/live-check.mjs` | `ok: true` | 接入、六间实验室链接可见、广场离线、官方策展运行、离线发布链接生成（3,176 字符）与回放正常；唯一控制台错误为静态站预期的 `/api/health` 404；截图更新 `bohr/qa/final/live-pages.png`（05:27） |
 
 > 端到端测试默认直接对当前 `dist/` 与 8790 端口的临时内存 API 运行；`npm run test:e2e` 会先构建。`playwright.config.ts` 默认先寻找 `E2E_BROWSER_PATH`、系统 Edge、系统 Chrome；都没有时需安装 Playwright 浏览器（`npx playwright install chromium`）。
 
@@ -122,12 +124,17 @@
 - 手机 390×844 深色：接入面板、大厅（整页）、引导面板（顶栏显示“帮我”）、数据考古室结构还原。
 - 结果：`OVERFLOW []`、`ERRORS []`；已人工查看关键截图，确认过场卡居中且不遮挡后续操作、光路谜题光束与镜片状态清晰、字段拼图在 1440 宽桌面完整显示 16 格（初版 540px 最小宽度在 523px 面板内裁掉最后一格，已改为自适应列宽 + 手机 8×2 换行并复测）、手机顶栏“帮我”按钮与引导面板不溢出。
 
-### 5.4 公网静态站状态（目前仍是 `0fc8801`）
+### 5.4 v2 公网静态站验证（GitHub Pages，当前版本）
 
-- 本次 v2 重构**没有推送也没有部署**：`git ls-remote origin` 返回 `Recv failure: Connection was reset`，`git push` 同样无法连接 `github.com:443`。因此 <https://leasurey.github.io/idea-lab/> 目前仍是上一版（`0fc8801`），v2 的影院剧情、相位走廊、新转场与手机版式尚未上线。
-- 网络恢复后的步骤：提交本地改动 → `git push origin main` → 等 GitHub Actions `Deploy static site to GitHub Pages` 成功 → 运行 `node bohr/qa/live-check.mjs` 并核对入口脚本哈希已变为 v2 的 `index-DNz3n7-C.js`（或之后的新哈希）。完成后才可把在线地址称为 v2。
-- 以下为上一版部署的验证记录，保留供对照：
-- 仓库：<https://github.com/leasurey/idea-lab>；Pages 环境：<https://leasurey.github.io/idea-lab/>。
+- 仓库：<https://github.com/leasurey/idea-lab>；Pages：<https://leasurey.github.io/idea-lab/>。
+- 2026-12-20 首次 `git push origin main` 因 `Recv failure: Connection was reset` 失败；随后重试成功，推送 `0fc8801..c293430`（包含此前未推送的文档提交 `84f36be`）。
+- GitHub Actions 工作流 `Deploy static site to GitHub Pages`（run `50541701394`）：`build` 25 s、`deploy` 10 s，成功；日志有非阻断的 Node 20 action 弃用警告（`checkout@v4`、`setup-node@v4`、`configure-pages@v5`、`upload-artifact@v4`）。
+- 线上资源核对：首页 HTML 900 字节，标题“脑洞研究所 · IDEA LAB”；入口 `assets/index-DNz3n7-C.js` 返回 200（789,359 字节），样式 `assets/index-COZTIQDt.css` 返回 200（245,656 字节），`art/atrium.jpg` 返回 200（325,821 字节）——与本机 v2 构建一致，确认线上已不是 `0fc8801` 的旧资源。
+- `node bohr/qa/live-check.mjs`（Edge headless，1440×1000）输出 `ok: true`：接入流程、六间实验室链接、离线广场 `data-online=false`、官方策展可运行 / 暂停、工坊发布回退为离线链接（3,176 字符）并可直接回放；控制台唯一记录为预期的同源 `/api/health` 404；截图保存到 `bohr/qa/final/live-pages.png`（v2，2026-12-20 05:27）。
+- 线上为纯静态模式，社区公开、在线发布 / 更新 / 撤回、远程收藏、举报与审核台在该地址仍不可用；这些只在本地完整服务中验证。
+
+### 5.5 上一版公网部署记录（`0fc8801`，历史对照）
+
 - 上一版新手体验版提交 `0fc8801` 后，GitHub Actions 工作流 `Deploy static site to GitHub Pages`（run `50532598700`）：`build` 25 s、`deploy` 11 s，成功；运行日志仍有一条非阻断提示：`actions/checkout@v4`、`actions/setup-node@v4`、`actions/configure-pages@v5`、`actions/upload-artifact@v4` 当前以 Node 20 为目标并被 GitHub 强制在 Node 24 上运行，当前功能正常。
 - `Invoke-WebRequest`：首页 200（963 字节 HTML，标题“脑洞研究所 · IDEA LAB”），入口脚本 `./assets/index-CYSFbSvM.js` 200（387,555 字节），样式 `./assets/index-C4Dx1cuR.css` 200（165,911 字节）。
 - `bohr/qa/live-check.mjs`（Edge headless，1440×1000，2026-12-20 重新运行，输出 `ok: true`）：
@@ -149,7 +156,7 @@
 - **性能与压力**：未做并发压测、长时间浸泡测试或大型数据库（>500 作品）性能测试；管理列表上限 500 / 1000 条。
 - **公网后端**：完整服务只在本地验证；没有真实公网后端、HTTPS 终止、PaaS 持久磁盘或反向代理环境下的端到端验证。GitHub Pages 只验证了静态前端（见 5.4）。
 - **公网静态站网络条件**：Pages 烟测在本地网络完成，未测慢速移动网络、不同地区访问或 CDN 缓存行为。
-- **v2 推送与线上验证**：到 2026-12-20 测试结束时 GitHub 连接持续被重置，v2 提交尚未推送；线上仍是 `0fc8801`。因此“v2 在线可用”未被验证，不应视为已完成。
+- **v2 线上验证范围**：已对线上 v2 完成 `live-check.mjs` 的静态模式流程（接入、实验室链接、离线广场、策展运行、离线链接生成与回放）和资源哈希核对；线上没有 Node 后端，所以社区发布、远程收藏、举报、审核台未在公网验证。v2 未在真实手机 / 平板上验证，触控与布局结论来自 Edge 模拟视口与截图。
 - **v2 视觉巡检的静止截图局限**：无头截图延迟超过 0.78 s 的撕裂动画和 0.9 s 的旧帧覆盖期，`v2-tour.mjs` 的普通截图无法稳定抓到中间帧；撕裂帧改用“延长清理定时器 + 暂停 Web Animations + CDP 截图”取得。虹膜转场和结局归档镜头的时间过程由 DOM 状态与动画列表验证，未做录屏逐帧审查。
 
 ## 7. 如何重新运行

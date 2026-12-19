@@ -10,9 +10,7 @@
 - 为第一次玩的人准备：大厅「不知道从哪开始？」与全站右上角「引路」助手、一键直达正确页签、每间实验室的「一句话」说明，以及不打断操作的导航与过场
 - 数据边界：研究存档只保存在当前浏览器；公开分享只在你主动发布时发生，并明确区分“静态链接分享”和“在线分享服务”
 
-**本地版本（本次 v2 重构，已在本机完整验证）**：源码在 `E:\gameme`，运行 `npm run dev` 或 `npm run build && npm start` 即可体验全部内容，包括新的全屏影院式主线、相位墙走廊、现场撕裂式现实切换、虹膜镜头转场与常驻动态研究所星图。
-
-**在线地址**：<https://leasurey.github.io/idea-lab/> 目前仍是上一版构建（`0fc8801`）。本次 v2 重构已通过本机全量测试，但当前机器到 GitHub 的连接被重置，尚未推送；网络恢复后按 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) 推送并运行 `node bohr/qa/live-check.mjs` 才算上线。源码仓库：<https://github.com/leasurey/idea-lab>。
+**在线体验（GitHub Pages，纯静态前端）**：<https://leasurey.github.io/idea-lab/> 已更新到本次 v2（提交 `c293430`，Actions run `50541701394` 成功）。可完整游玩单机内容、使用官方策展与离线链接分享；社区公开、举报与审核台需要按下文在本地或服务器运行 Node 分享服务。源码仓库：<https://github.com/leasurey/idea-lab>。
 
 ![研究所大厅](bohr/qa/v2/03-lobby-dark.png)
 
@@ -166,8 +164,8 @@ npm run db:backup      # 在线 SQLite 快照备份
 - 后端已在本地通过集成测试与端到端测试，但没有付费云主机或容器平台的部署凭据，因此未声称提供公网后端；如需公网社区，请按 [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) 部署 `server/`。
 - 没有账号体系与云同步；研究存档只在本机浏览器，换设备需导出/导入 JSON。
 - 平行现实区仍是单张地图、四个房间加一条两格宽的相位走廊的轻量可探索场景；网络、数据、认知均为专门设计的模拟 / 固定样本，不是真实网络抓包、真实文件改写或通用语义评分。
-- 本次 v2 的在线静态站尚未更新：GitHub 连接被重置，托管地址仍是上一版 `0fc8801`；本地源码、构建、测试与截图都已按 v2 验证，部署后需再用 `node bohr/qa/live-check.mjs` 复查。
 - 场景图是本项目用生成工具原创的静态 JPG（每张约 300–420 KB），不依赖外链；当前前端为急加载单包（JS gzip 约 255 KB，CSS gzip 约 46 KB），换来转场稳定，代价是首屏比按页分包略大。
+- 2026-12-20 已推送 v2 到 `main`（`c293430`），GitHub Pages 部署成功，并用 `node bohr/qa/live-check.mjs` 对线上地址做过浏览器烟测（`ok: true`，线上入口脚本与样式哈希与本地 v2 构建一致，六张场景图可访问）。线上仍是纯静态模式，不包含 Node 社区后端；工作流有 Node 20 action 弃用警告，不影响当前部署。
 - 内容审核是关键词 / 外链过滤 + 3 次不同访客举报自动隐藏 + 人工审核台，不是通用内容安全平台。
 
 完整的“已完成 / 未完成或受限”对照见 [docs/CHECKLIST.md](docs/CHECKLIST.md)。

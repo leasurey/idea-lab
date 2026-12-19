@@ -6,7 +6,7 @@
 
 《脑洞研究所 IDEA LAB》本地已更新到 **v2 重构**：它是一个可从零游玩到结局、可创作并分享实验、带本地分享服务与审核台的完整 Web 应用；主线改为全屏影院式演出，大厅与文档界面换成常驻动态星图与虹膜转场，平行现实区加入必须 γ → β → γ 换道的相位墙走廊与旧画面撕裂式切换。源码在 `E:\gameme` 与 <https://github.com/leasurey/idea-lab>。
 
-**线上状态如实说明**：纯静态前端 <https://leasurey.github.io/idea-lab/> 目前仍是上一版 `0fc8801`。v2 已在本机完成构建、测试与截图，但 2026-12-20 测试结束时 GitHub 连接持续被重置，v2 尚未推送与部署，因此不把线上地址称为 v2。带 SQLite 的完整分享服务已通过本地集成与端到端测试，但**没有部署到公网**；线上静态地址不提供社区广场、举报和审核台。
+**线上状态**：v2 提交 `c293430` 已推送到 `main` 并包含此前的 `84f36be`；GitHub Actions `Deploy static site to GitHub Pages`（run `50541701394`）于 2026-12-20 成功（build 25 s / deploy 10 s）。<https://leasurey.github.io/idea-lab/> 已实际提供 v2 资源：`assets/index-DNz3n7-C.js`（789,359 字节）、`assets/index-COZTIQDt.css`（245,656 字节）与 `art/atrium.jpg` 均返回 200；`node bohr/qa/live-check.mjs` 输出 `ok: true`（接入、六间实验室、离线广场、策展运行、离线发布链接与回放均通过，唯一控制台 404 为静态站预期的 `/api/health` 探测）。线上是纯静态模式，社区广场、举报和审核台仍只在本地 / 自托管 Node 服务中可用。
 
 本地 v2 最终校验（2026-12-20）：
 
@@ -15,7 +15,7 @@
 - 端到端：**16 项通过**（全量 9.6 分钟）；其后仅调整手机 CSS 并单独重跑 `mobile.spec.ts`：**3 项通过**
 - TypeScript 检查 + 生产构建：通过
 - 视觉巡检：`bohr/qa/v2/` 32 张（脚本 31 张 + 手机补拍 1 张），`OVERFLOW []`、`ERRORS []`；旧版 `final/` 26 张与 `polish/` 20 张保留作对照
-- v2 公网静态站：**未部署、未验证**（连接失败），线上仍是 `0fc8801`，其浏览器烟测在上一版通过
+- v2 公网静态站：**已部署并通过浏览器烟测**（`ok: true`；run `50541701394`，线上资源哈希与本地 v2 一致）
 
 ## 2. 原始需求逐项对照
 
@@ -23,8 +23,8 @@
 
 | 需求 | 状态 | 实现与验证 |
 | --- | --- | --- |
-| 网页游戏《脑洞研究所 IDEA LAB》，英文副标 “A Playground for Curious Minds” | 已完成 | 应用标题、接入页、侧栏品牌与页脚均使用；v2 在本地可运行，线上为上一版 |
-| 真实可运行软件，而非需求文档、设计稿或静态原型 | 已完成 | React 应用 + Node API；本地 `npm run dev` / `npm start` 可运行 v2；公网 Pages 仍是 `0fc8801` |
+| 网页游戏《脑洞研究所 IDEA LAB》，英文副标 “A Playground for Curious Minds” | 已完成 | 应用标题、接入页、侧栏品牌与页脚均使用；v2 本地与公网 Pages 均已更新 |
+| 真实可运行软件，而非需求文档、设计稿或静态原型 | 已完成 | React 应用 + Node API；本地 `npm run dev` / `npm start` 可运行 v2；公网 Pages 已部署 v2（`c293430`） |
 | 研究所与中央智能 IDEA 设定；主线《未完成的答案》 | 已完成 | 五幕：初次接入 → 异常记录 → 交叉验证 → 未完成的答案 → 新的问题；全屏影院逐句演出、任务追踪、回看 |
 | 最终主题“如果一个系统已经知道所有已知答案，它是否还有必要继续研究？” | 已完成 | 第五幕以该问题呈现；三种运行方案而非简单的是 / 否 |
 | 有实质内容的结局选择 | 已完成 | “共同提问 / 留白 / 归档”，各有论点、收益、代价与结幕；影响 IDEA 大厅状态语、证据与成就；可“重新抉择”，已体验结局保留 |
@@ -60,15 +60,15 @@
 
 | 交付物 | 状态 | 位置 |
 | --- | --- | --- |
-| 完整源码 | 已完成 | 本地 `E:\gameme`（v2 已修改但尚未提交 / 推送）；远端 <https://github.com/leasurey/idea-lab> 仍是 `0fc8801` |
-| 可运行版本 | 已完成（本地 v2；线上上一版） | 本地 `npm run dev` / `npm start` 或 `dist/` 为 v2；公网静态 <https://leasurey.github.io/idea-lab/> 仍是 `0fc8801` |
+| 完整源码 | 已完成 | 本地 `E:\gameme` 与 <https://github.com/leasurey/idea-lab>（v2 提交 `c293430` 已推送） |
+| 可运行版本 | 已完成 | 本地 `npm run dev` / `npm start` 为 v2；公网静态 <https://leasurey.github.io/idea-lab/> 已部署 `c293430` 并通过 live-check |
 | 完整剧情与内置内容 | 已完成 | 五幕主线（影院演出）、三种结局、六间实验室、3 个策展实验、3 个工坊模板、六张原创场景图 |
 | 运行 / 部署说明 | 已完成 | [README](../README.md)、[DEPLOYMENT.md](DEPLOYMENT.md) |
 | 存档与数据结构说明 | 已完成 | [DATA_AND_SAVES.md](DATA_AND_SAVES.md) |
 | 已完成 / 未完成清单 | 已完成 | 本文档 |
-| 测试结果 | 已完成 | [TESTING.md](TESTING.md)、`bohr/qa/test-run-v2.log`（v2 全量端到端）、`bohr/qa/verify-v2-unit-server.log`（62 项单测 / 7 项服务 / 类型检查）、`bohr/qa/v2-tour.log`（v2 视觉巡检）、`bohr/qa/test-run-final.log`（上一版） |
-| 可复现截图 | 已完成 | `bohr/qa/v2/` 32 张（v2 当前）、`bohr/qa/final/` 26 张与 `bohr/qa/polish/` 20 张（上一版历史） |
-| 真实可访问 URL（条件允许时） | 已完成（仅静态，目前为上一版） | <https://leasurey.github.io/idea-lab/>；v2 未推送，线上体验不代表 v2 |
+- 测试结果 | 已完成 | [TESTING.md](TESTING.md)、`bohr/qa/test-run-v2.log`（v2 全量端到端）、`bohr/qa/verify-v2-unit-server.log`（62 项单测 / 7 项服务 / 类型检查）、`bohr/qa/v2-tour.log`（v2 视觉巡检）、`bohr/qa/test-run-final.log`（上一版） |
+| 可复现截图 | 已完成 | `bohr/qa/v2/` 32 张（v2 当前）、`bohr/qa/final/live-pages.png`（v2 线上烟测截图，2026-12-20 05:27 更新）、`bohr/qa/final/` 其余 26 张与 `bohr/qa/polish/` 20 张（上一版历史） |
+| 真实可访问 URL（条件允许时） | 已完成（仅静态） | <https://leasurey.github.io/idea-lab/>（当前为 v2 `c293430`，live-check 通过；不含公网 Node 社区后端） |
 | 用户指南 | 已完成 | [USER_GUIDE.md](USER_GUIDE.md)（已按 v2 更新相位走廊、影院操作与引导名称） |
 
 ## 3. 未完成 / 范围受限 / 未验证
@@ -80,7 +80,7 @@
 3. **PWA / 离线安装 / Service Worker**未实现；公网静态站首次加载需要联网。
 4. **多语言**未实现；界面为中文。
 5. **分支剧情、配音、预渲染 CG 视频**未实现；主线是五幕线性叙事 + 三种结局与完整后日谈，v2 用原创静态场景图 + 全屏影院、CSS / Canvas 动效与逐句字幕呈现（不是预渲染 CG 动画，也不是泰坦陨落素材或 IP）。
-6. **v2 尚未推送到 GitHub / Pages。** 2026-12-20 测试结束时 `git ls-remote origin` 与 `git push` 均因 `Connection was reset` 失败；本地已有完整 v2 与全部验证结果，线上仍是 `0fc8801`。网络恢复后需要提交、推送、等 Actions 部署并运行 `live-check.mjs`；在此之前“v2 在线可用”属于未完成。
+6. **v2 已推送并部署完成。** 2026-12-20 再次尝试 `git push origin main` 成功（`0fc8801..c293430`），Actions run `50541701394` 成功，`live-check.mjs` 通过；网络只是短暂恢复，后续部署仍以实际 `git push` 与 Actions 结果为准。
 
 ### 3.2 有明确范围限制的功能
 
@@ -99,10 +99,10 @@
 3. **无障碍**：有语义标签、`aria-*`、键盘控制、减少动效偏好、白话说明与低门槛引导，但未用读屏软件做 WCAG 审计，也未做面向认知障碍用户的正式可用性测试。
 4. **性能与安全压力测试**：未做并发压测、长时间运行、慢网络、超大数据库或渗透测试；公网静态站只在本地网络做过烟测。
 5. **公网后端基础设施**：HTTPS 终止、反向代理、平台持久磁盘、备份恢复演练（仅用合成库验证脚本）均未在真实云端执行。
-6. **GitHub Actions 运行提示**：上一版部署成功，但 GitHub 提示 `checkout@v4`、`setup-node@v4`、`configure-pages@v5`、`upload-pages-artifact@v3` 内的 `upload-artifact@v4` 仍以 Node 20 为目标并被强制在 Node 24 运行；当前不阻断，后续可升级到这些 action 的新主版本。
-7. **v2 在线部署与 live-check**：见 3.1 第 6 条，未执行。
-8. **v2 视觉主观评价**：v2 的“更惊艳、更像人写的”是否达到用户预期，只能由用户本人判断；本文档只记录可核对的变化、测试、截图与未验证项。
-9. **性能与包体**：v2 为急加载单包（JS gzip 约 255 KB，CSS gzip 约 46 KB），比上一版的按页分包（JS gzip 约 130 KB）大；未测慢速网络与低端真机首屏表现。
+6. **GitHub Actions 运行提示**：v2 部署 run `50541701394` 成功（build 25 s / deploy 10 s），但 GitHub 仍提示 `checkout@v4`、`setup-node@v4`、`configure-pages@v5`、`upload-artifact@v4` 以 Node 20 为目标并被强制在 Node 24 运行；当前不阻断，后续可升级这些 action 的主版本。
+7. **v2 视觉主观评价**：v2 的“更惊艳、更像人写的”是否达到用户预期，只能由用户本人判断；本文档只记录可核对的变化、测试、截图与未验证项。
+8. **性能与包体**：v2 为急加载单包（JS gzip 约 255 KB，CSS gzip 约 46 KB），比上一版的按页分包（JS gzip 约 130 KB）大；未测慢速网络与低端真机首屏表现。
+9. **线上验证范围**：v2 线上 live-check 覆盖接入、六间实验室链接、离线广场、官方策展运行、离线发布链接生成 / 回放与截图；线上没有 Node 后端，因此未在公网验证社区发布、举报与审核台（这些仅本地 e2e / 集成测试验证）。
 
 ## 4. 发布前已执行检查
 
@@ -117,8 +117,8 @@
 - [x] 未在源码中发现密钥、真实令牌或 `.env`；测试用管理员令牌为固定假值
 - [x] 已核对静态模式仍不伪装在线
 - [x] 上一版（`0fc8801`）公网 GitHub Pages 工作流成功、浏览器烟测通过
-- [ ] **v2 提交并推送到 GitHub**
-- [ ] **v2 GitHub Actions Pages 部署成功**
-- [ ] **对 v2 线上地址运行 `node bohr/qa/live-check.mjs` 并核对入口脚本哈希**
+- [x] **v2 提交 `c293430` 并推送到 GitHub `main`**
+- [x] **v2 GitHub Actions Pages 部署成功（run `50541701394`，build 25 s / deploy 10 s）**
+- [x] **对 v2 线上地址运行 `node bohr/qa/live-check.mjs`：`ok: true`；线上入口为 `assets/index-DNz3n7-C.js` 与 `assets/index-COZTIQDt.css`，场景图 `art/atrium.jpg` 200**
 
-**仍需用户决定的事项**：是否需要把完整 Node + SQLite 后端部署到公网（需要用户提供主机 / 平台账号与持久化存储），以及是否需要购买域名或自定义 API 域名。v2 的本地开发、测试、文档与截图已完成；剩余外部步骤是等 GitHub 网络恢复后推送并验证线上部署。
+**仍需用户决定的事项**：是否需要把完整 Node + SQLite 后端部署到公网（需要用户提供主机 / 平台账号与持久化存储），以及是否需要购买域名或自定义 API 域名。原任务范围内的开发、测试、文档与 v2 静态发布均已完成并通过线上烟测。
