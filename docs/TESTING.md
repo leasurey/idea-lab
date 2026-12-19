@@ -111,15 +111,15 @@
 ### 5.2 公网静态站验证（GitHub Pages）
 
 - 仓库：<https://github.com/leasurey/idea-lab>；Pages 环境：<https://leasurey.github.io/idea-lab/>。
-- GitHub Actions 工作流 `Deploy static site to GitHub Pages`（run `50522447647`）：`build` 24 s、`deploy` 9 s，成功；运行日志有一条非阻断提示：`actions/checkout@v4`、`actions/setup-node@v4`、`actions/configure-pages@v5`、`actions/upload-artifact@v4` 当前以 Node 20 为目标并被 GitHub 强制在 Node 24 上运行，当前功能正常。
-- `Invoke-WebRequest`：首页 200（963 字节 HTML），入口脚本 200（361,645 字节）。
-- `bohr/qa/live-check.mjs`（Edge headless，1440×1000）：
+- 本次新手体验版本提交 `0fc8801` 后，GitHub Actions 工作流 `Deploy static site to GitHub Pages`（run `50532598700`）：`build` 25 s、`deploy` 11 s，成功；运行日志仍有一条非阻断提示：`actions/checkout@v4`、`actions/setup-node@v4`、`actions/configure-pages@v5`、`actions/upload-artifact@v4` 当前以 Node 20 为目标并被 GitHub 强制在 Node 24 上运行，当前功能正常。
+- `Invoke-WebRequest`：首页 200（963 字节 HTML，标题“脑洞研究所 · IDEA LAB”），入口脚本 `./assets/index-CYSFbSvM.js` 200（387,555 字节），样式 `./assets/index-C4Dx1cuR.css` 200（165,911 字节）。
+- `bohr/qa/live-check.mjs`（Edge headless，1440×1000，2026-12-20 重新运行，输出 `ok: true`）：
   1. 页面标题匹配“脑洞研究所”，接入面板可见并完成接入；
   2. 六间实验室链接全部可见；
   3. 实验广场 `gallery-status[data-online=false]`，官方策展可进入 `#/play?d=...` 并运行 / 暂停；
   4. 工坊选模板、修改标题、发布 → 弹出分享窗口，`share-url` 以 Pages 地址开头并包含 `#/play?d=...`（长度 3,176 字符），未尝试调用不可用的社区 API；
   5. 直接打开生成的离线链接，标题正确解码，运行 / 暂停正常；
-  6. 截图 `bohr/qa/final/live-pages.png`。
+  6. 截图 `bohr/qa/final/live-pages.png`（已更新；离线运行页仍可正常使用新版界面）。
 - 控制台唯一错误为 `Failed to load resource: the server responded with a status of 404 ()`，来自前端探测同源 `/api/health`；静态主机没有 API，这是离线判定的预期结果，页面无未捕获异常。
 
 ## 6. 未自动化或未验证的事项

@@ -115,9 +115,9 @@ npm run build
 
 - GitHub 仓库：<https://github.com/leasurey/idea-lab>
 - 公开静态站：<https://leasurey.github.io/idea-lab/>
-- 发布方式：推送 `main` 触发 GitHub Actions `Deploy static site to GitHub Pages`（run `50522447647`，2026-12-20，build 24 s / deploy 9 s，成功）
-- 实测核验（2026-12-20）：
-  - 首页 `HTTP 200`，标题“脑洞研究所 · IDEA LAB”，入口脚本 `./assets/index-*.js` 返回 `200`；
+- 发布方式：推送 `main` 触发 GitHub Actions `Deploy static site to GitHub Pages`（新手体验版本 `0fc8801` 的 run `50532598700`，2026-12-20，build 25 s / deploy 11 s，成功）
+- 实测核验（2026-12-20，上述版本）：
+  - 首页 `HTTP 200`，标题“脑洞研究所 · IDEA LAB”，入口脚本 `./assets/index-CYSFbSvM.js` 返回 `200`（387,555 字节），样式 `./assets/index-C4Dx1cuR.css` 返回 `200`（165,911 字节）；
   - `node bohr/qa/live-check.mjs` 用真实浏览器完成：接入 → 六间实验室链接可见 → 广场显示离线（`data-online=false`）→ 运行官方策展 → 工坊发布回退为 `#/play?d=...` 离线链接（约 3.2 KB）→ 打开该链接并正常解码、运行、暂停；截图见 `bohr/qa/final/live-pages.png`；
   - 浏览器控制台有 **1 条预期内的 404**：静态主机上不存在 `/api/health`，前端以此判定离线模式；不是页面脚本异常。
 
